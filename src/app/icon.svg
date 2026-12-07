@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="16 22 168 168">
+  <!-- Pip, from src/components/mascot/pipArt.tsx (PipStatic, Bumble skin). Keep in sync if the art changes. -->
+  <g fill="#5a1632" stroke="#5a1632" stroke-width="8.4"><ellipse cx="46" cy="86" rx="23" ry="18"/><ellipse cx="44" cy="112" rx="19" ry="14"/><ellipse cx="154" cy="86" rx="23" ry="18"/><ellipse cx="156" cy="112" rx="19" ry="14"/></g>
+  <g fill="#fde6ee"><ellipse cx="46" cy="86" rx="23" ry="18"/><ellipse cx="44" cy="112" rx="19" ry="14"/><ellipse cx="154" cy="86" rx="23" ry="18"/><ellipse cx="156" cy="112" rx="19" ry="14"/></g>
+  <g stroke="#eba3b8" stroke-width="2.6" stroke-linecap="round" fill="none"><path d="M33 100 Q46 97 64 99"/><path d="M167 100 Q154 97 136 99"/></g>
+  <g stroke="#5a1632" stroke-width="3.2" stroke-linecap="round" fill="none"><path d="M84 66 Q79 50 67 41"/><path d="M116 66 Q121 50 133 41"/></g>
+  <circle cx="66" cy="40" r="8" fill="#5a1632"/><circle cx="63.4" cy="37.4" r="2.6" fill="#fff"/>
+  <circle cx="134" cy="40" r="8" fill="#5a1632"/><circle cx="131.4" cy="37.4" r="2.6" fill="#fff"/>
+  <circle cx="100" cy="120" r="58" fill="#fbb83c"/>
+  <path d="M51.63 152 Q100 166 148.37 152 A58 58 0 0 1 51.63 152 Z" fill="#fff1d2"/>
+  <path d="M43.71 134 Q100 150 156.29 134 A58 58 0 0 1 148.37 152 Q100 166 51.63 152 A58 58 0 0 1 43.71 134 Z" fill="#5a1632"/>
+  <circle cx="100" cy="120" r="58" fill="none" stroke="#5a1632" stroke-width="4.2"/>
+  <g transform="translate(128 63) scale(1.22) rotate(14)">
+    <g fill="#fbcbd6" stroke="#5a1632" stroke-width="1.9"><circle cy="-6.6" r="5.8"/><circle cx="6.28" cy="-2.04" r="5.8"/><circle cx="3.88" cy="5.34" r="5.8"/><circle cx="-3.88" cy="5.34" r="5.8"/><circle cx="-6.28" cy="-2.04" r="5.8"/></g>
+    <g fill="#fbcbd6"><circle cy="-5.41" r="4.6"/><circle cx="5.15" cy="-1.67" r="4.6"/><circle cx="3.18" cy="4.38" r="4.6"/><circle cx="-3.18" cy="4.38" r="4.6"/><circle cx="-5.15" cy="-1.67" r="4.6"/></g>
+    <circle r="3.3" fill="#8c2f52"/>
+  </g>
+  <g fill="#f9a3ad"><ellipse cx="66" cy="121" rx="8" ry="5"/><ellipse cx="134" cy="121" rx="8" ry="5"/></g>
+  <ellipse cx="80" cy="103" rx="9.4" ry="11.8" fill="#5a1632"/><circle cx="82.8" cy="98.6" r="3.6" fill="#fff"/><circle cx="77.2" cy="107" r="1.6" fill="#fff"/>
+  <ellipse cx="120" cy="103" rx="9.4" ry="11.8" fill="#5a1632"/><circle cx="122.8" cy="98.6" r="3.6" fill="#fff"/><circle cx="117.2" cy="107" r="1.6" fill="#fff"/>
+  <path d="M93 117 Q100 124 107 117" stroke="#5a1632" stroke-width="3" stroke-linecap="round" fill="none"/>
+</svg>

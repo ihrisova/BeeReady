@@ -39,3 +39,9 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# kept out of the repo
+/screenshots/
+/screenshots.zip
+/presentation/
+.claude/settings.local.json

@@ -1,0 +1,409 @@
+"use client";
+
+import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { AnimatePresence, motion } from "motion/react";
+import { ArrowLeft, Mic, X } from "lucide-react";
+import { usePip } from "@/components/assistant/PipProvider";
+import { PipButton } from "@/components/assistant/VoiceControl";
+import { BeeMascot } from "@/components/mascot/BeeMascot";
+import { CircularSchedule } from "@/components/schedule/CircularSchedule";
+import { ActivityCompletionControl, CompletionButtons, CountdownTimer, UpNext } from "@/components/schedule/LiveParts";
+import { ScheduleComparison } from "@/components/schedule/ScheduleComparison";
+import { Button, IconButton } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { abandonSession, completeStep, finishSession, updateSession } from "@/lib/actions";
+import { project, rebalance, resizeActivity, skipActivity } from "@/lib/scheduler";
+import { useRequireAuth } from "@/components/shell/useRequireAuth";
+import { StepIdeas } from "@/components/inspiration/Ideas";
+import { useApp, useNow } from "@/lib/store";
+import { clockParts, MIN, relativeDay } from "@/lib/time";
+import type { RiskLevel, ScheduleChange } from "@/lib/types";
+
+const STALE_AFTER = 3 * 60 * MIN;
+
+export default function LiveRoutine() {
+  useRequireAuth();
+  const { hydrated, session, chat } = useApp();
+  const now = useNow();
+  const router = useRouter();
+  const pip = usePip();
+  const { say, setAmbientMood } = pip;
+  const [announcement, setAnnouncement] = useState<{ text: string; at: number } | null>(null);
+  const announce = useCallback(
+    (text: string, mood?: Parameters<typeof say>[1]) => {
+      setAnnouncement({ text, at: Date.now() });
+      void say(text, mood);
+    },
+    [say],
+  );
+  const [highlight, setHighlight] = useState<string[]>([]);
+  const [ribbon, setRibbon] = useState<ScheduleChange | null>(null);
+  const [expanded, setExpanded] = useState(false);
+  const seenChanges = useRef<number | null>(null);
+  const lastActive = useRef<string | null>(null);
+  const warned = useRef<Set<string>>(new Set());
+  const leaving = useRef(false);
+  const [confirmEnd, setConfirmEnd] = useState(false);
+
+  useEffect(() => {
+    if (hydrated && !session && !leaving.current) router.replace("/today");
+  }, [hydrated, session, router]);
+
+  // Keep the screen awake while getting ready.
+  useEffect(() => {
+    let lock: { release: () => Promise<void> } | null = null;
+    const nav = navigator as Navigator & { wakeLock?: { request: (t: "screen") => Promise<{ release: () => Promise<void> }> } };
+    nav.wakeLock?.request("screen").then((l) => (lock = l)).catch(() => {});
+    return () => void lock?.release();
+  }, []);
+
+  const p = session && now ? project(session, now) : null;
+  const done = Boolean(session?.completedAt);
+  // A routine whose leave time passed hours ago was left running; don't nag about it.
+  const stale = Boolean(session && now && !done && now - session.leaveAt > STALE_AFTER);
+
+  // Pip's ambient expression follows the plan's health.
+  useEffect(() => {
+    setAmbientMood(done ? "success" : stale ? "sleeping" : p?.risk === "late" ? "concern" : null);
+    return () => setAmbientMood(null);
+  }, [done, stale, p?.risk, setAmbientMood]);
+
+  // Surface every schedule change: glow the arcs that moved and explain why.
+  useEffect(() => {
+    if (!session) return;
+    const n = session.changes.length;
+    if (seenChanges.current === null) {
+      seenChanges.current = n;
+      return;
+    }
+    if (n > seenChanges.current) {
+      const c = session.changes[n - 1];
+      seenChanges.current = n;
+      setRibbon(c);
+      setExpanded(false);
+      setHighlight(c.deltas.map((d) => d.activityId));
+      const t1 = setTimeout(() => setHighlight([]), 2600);
+      const t2 = setTimeout(() => setRibbon((r) => (r?.id === c.id ? null : r)), 9000);
+      return () => {
+        clearTimeout(t1);
+        clearTimeout(t2);
+      };
+    }
+  }, [session]);
+
+  // Spoken guidance at the moments that matter.
+  const active = session?.activities.find((a) => a.status === "active");
+  useEffect(() => {
+    if (!session || done || stale) return;
+    if (lastActive.current && active && lastActive.current !== active.id) {
+      announce(`Next: ${active.label.toLowerCase()}, ${active.minutes} minutes.`);
+    }
+    lastActive.current = active?.id ?? null;
+  }, [active?.id, active, session, done, stale, announce]);
+
+  useEffect(() => {
+    if (!active || !p || done || stale) return;
+    if (p.currentOverMs > 0 && !warned.current.has(active.id)) {
+      warned.current.add(active.id);
+      announce(`That's your time for ${active.label.toLowerCase()}. Wrap up when you can.`, "concern");
+    }
+  }, [active, p, done, stale, announce]);
+
+  useEffect(() => {
+    if (done) {
+      const line = p && p.slackMinutes >= 0 ? `You're ready — ${Math.round(Math.max(0, (session!.leaveAt - (session!.completedAt ?? now)) / MIN))} minutes to spare.` : "You're ready. Go, go, go!";
+      // The overlay already shows this, so speak it without a caption.
+      void say(line, "success");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [done]);
+
+  if (!session || !now || !p) return <div className="min-h-dvh" />;
+
+  // Large caption: whichever is newer — an announcement, or Pip's reply to a voice command.
+  const lastMsg = chat[chat.length - 1];
+  const reply = lastMsg?.role === "pip" ? { text: lastMsg.text, at: lastMsg.at } : null;
+  const latest = [announcement, reply].filter(Boolean).sort((a, b) => b!.at - a!.at)[0];
+  const caption = latest && now - latest.at < 7000 ? latest.text : null;
+
+  const upcoming = session.activities.filter((a) => a.status === "upcoming");
+  const nextStart = active?.startedAt ? Math.max(now, active.startedAt + active.minutes * MIN) : now;
+  const leaveIn = session.leaveAt - now;
+  const minutesLate = leaveIn < 0 ? Math.round(-leaveIn / MIN) : 0;
+  const finish = clockParts(p.finishAt);
+  const leave = clockParts(session.leaveAt);
+
+  const onDone = () => completeStep();
+  const onMore = () => {
+    if (!active) return;
+    let next = resizeActivity(session, active.id, active.minutes + 5, Date.now(), `You asked for 5 more minutes on ${active.label.toLowerCase()}.`);
+    const r = rebalance(next, Date.now(), `To make room, I trimmed later steps.`);
+    if (r) {
+      const own = next.changes[next.changes.length - 1];
+      r.change.deltas = [...own.deltas, ...r.change.deltas];
+      r.change.summary = `${active.label} +5 min`;
+      r.change.reason = `I trimmed ${r.change.deltas.length - 1 === 1 ? r.change.deltas[1].label.toLowerCase() : "later steps"} so you still leave on time.`;
+      next = { ...r.session, changes: [...next.changes.slice(0, -1), r.change] };
+    }
+    updateSession(next);
+  };
+  const onSkip = () => active && updateSession(skipActivity(session, active.id, Date.now()));
+
+  return (
+    <div className="relative mx-auto flex min-h-dvh max-w-[1320px] flex-col px-5 pb-8 pt-4 sm:px-8 lg:px-12">
+      {/* Top bar */}
+      <header className="flex items-center gap-3">
+        <Link href="/today" aria-label="Back to Today" className="surface-1 flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-paper-2">
+          <ArrowLeft className="size-5" />
+        </Link>
+        <div className="min-w-0 flex-1">
+          <p className="eyebrow">Getting ready for</p>
+          <p className="truncate font-display text-[20px] font-bold leading-tight tracking-[-0.02em]">{session.title}</p>
+        </div>
+        <StatusPill level={p.risk} slackMinutes={p.slackMinutes} />
+        <IconButton label="End routine" variant="ghost" onClick={() => setConfirmEnd(true)}>
+          <X className="size-5" />
+        </IconButton>
+      </header>
+
+      {/* Change ribbon — what changed, and why */}
+      <div className="relative z-20 mt-3 min-h-0">
+        <AnimatePresence>
+          {ribbon && (
+            <motion.button
+              key={ribbon.id}
+              layout
+              initial={{ opacity: 0, y: -10, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -8 }}
+              onClick={() => setExpanded((e) => !e)}
+              className="surface-2 mx-auto block w-full max-w-[560px] rounded-[26px] px-5 py-3.5 text-left"
+            >
+              {expanded ? (
+                <ScheduleComparison change={ribbon} />
+              ) : (
+                <span className="flex items-center gap-3">
+                  <span className="size-2.5 shrink-0 rounded-full bg-honey ring-2 ring-honey-soft" />
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[15px] font-semibold">{ribbon.summary}</span>
+                    <span className="block truncate text-[13px] text-ink-2">{ribbon.reason}</span>
+                  </span>
+                  <span className="text-[12px] font-semibold text-ink-3">Details</span>
+                </span>
+              )}
+            </motion.button>
+          )}
+        </AnimatePresence>
+      </div>
+
+      <div className="grid flex-1 items-start gap-8 pt-4 lg:grid-cols-[minmax(0,0.95fr)_minmax(0,1.05fr)] lg:gap-14 lg:pt-8">
+        {/* The dial */}
+        <section className="mx-auto w-full max-w-[min(86vw,52vh,520px)] lg:sticky lg:top-8 lg:max-w-[min(40vw,74vh,580px)]">
+          <CircularSchedule session={session} now={now} highlight={highlight}>
+            <div className="flex w-[64%] flex-col items-center text-center">
+              <p className={`text-[3.4cqw] font-bold uppercase tracking-[0.14em] ${minutesLate > 0 ? "text-clay-ink" : "text-ink-3"}`}>{minutesLate > 0 ? "Time to leave" : "Leave in"}</p>
+              {minutesLate > 0 ? (
+                <p className="mt-[1.5cqw] font-display text-[13cqw] font-bold leading-none tracking-[-0.04em] text-clay-ink">
+                  {minutesLate >= 60 ? `${Math.floor(minutesLate / 60)}h ${minutesLate % 60}m` : `${minutesLate} min`}
+                  <span className="mt-[1cqw] block text-[3.6cqw] font-semibold tracking-normal">past your leave time</span>
+                </p>
+              ) : (
+                <CountdownTimer ms={leaveIn} className={`mt-[1cqw] font-display font-bold leading-none tracking-[-0.03em] ${leaveIn >= 3600_000 ? "text-[12.5cqw]" : "text-[15cqw]"}`} />
+              )}
+              <div className="mt-[3cqw] flex items-center gap-[2cqw] text-[3.4cqw]">
+                <span className="rounded-full bg-paper-2 px-[2.4cqw] py-[0.8cqw] text-ink-2">
+                  Ready <b className="tabular font-semibold text-ink">{finish.time}{finish.period}</b>
+                </span>
+                <span className="rounded-full bg-paper-2 px-[2.4cqw] py-[0.8cqw] text-ink-2">
+                  Leave <b className="tabular font-semibold text-ink">{leave.time}{leave.period}</b>
+                </span>
+              </div>
+              <div className="mt-[3cqw] flex w-[70%] items-center gap-[2cqw]">
+                <span className="h-[1.4cqw] flex-1 overflow-hidden rounded-full bg-ink/[0.08]">
+                  <span className="block h-full rounded-full bg-honey" style={{ width: `${Math.round(p.progress * 100)}%` }} />
+                </span>
+                <span className="tabular text-[3cqw] font-semibold text-ink-3">{Math.round(p.progress * 100)}%</span>
+              </div>
+            </div>
+          </CircularSchedule>
+          {/* Desktop: Pip lives under the dial — tap or hold to talk */}
+          <div className="mt-6 hidden flex-col items-center gap-1.5 lg:flex">
+            <div className="surface-2 rounded-full p-1.5">
+              <PipButton size={96} label="Talk to Pip about this routine — tap, or hold to talk" />
+            </div>
+            <span className="eyebrow flex items-center gap-1">
+              <Mic className="size-3" /> {pip.listening ? "Listening" : "Tap or hold to talk"}
+            </span>
+          </div>
+        </section>
+
+        {/* Now, ideas, next */}
+        <section className="space-y-5 pb-32 lg:pb-12">
+          {active ? (
+            <div className="surface-2 rounded-[28px] p-5 sm:p-7">
+              <ActivityCompletionControl activity={active} now={now} next={upcoming[0]} onDone={onDone} onMore={onMore} onSkip={onSkip} />
+            </div>
+          ) : (
+            !done && <p className="display text-[40px]">Almost there…</p>
+          )}
+
+          {active && (
+            <StepIdeas
+              key={active.id}
+              compact
+              className="surface-1 rounded-[24px] p-5"
+              input={{ kind: active.kind, label: active.label, occasion: session.occasion, eventTitle: session.title, minutes: active.minutes }}
+            />
+          )}
+
+          <div className="surface-1 rounded-[24px] p-5">
+            <p className="eyebrow mb-1">Up next</p>
+            <UpNext items={upcoming} startFrom={nextStart} leaveAt={session.leaveAt} />
+          </div>
+        </section>
+      </div>
+
+      {/* Pip's caption — large enough to read from the mirror */}
+      <div className="pointer-events-none fixed inset-x-4 bottom-[104px] z-30 flex justify-end sm:inset-x-8 lg:bottom-8">
+        <AnimatePresence>
+          {(caption || pip.listening) && (
+            <motion.div
+              initial={{ opacity: 0, y: 10, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 6 }}
+              className="surface-3 pointer-events-auto max-w-[min(100%,400px)] rounded-[26px] rounded-bl-[8px] px-5 py-3.5"
+              aria-live="polite"
+            >
+              <p className="display text-[22px] leading-snug">{pip.listening ? pip.interim || "Listening…" : caption}</p>
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
+
+      {/* Phone: one thumb-height bar with Pip and the step controls */}
+      <div className="fixed inset-x-0 bottom-0 z-30 px-3 pb-[max(12px,env(safe-area-inset-bottom))] lg:hidden">
+        <div className="surface-2 flex items-center gap-2 rounded-full p-1.5">
+          <div className="-my-2 mr-1 flex w-[70px] shrink-0 justify-center">
+            <PipButton size={64} label="Talk to Pip about this routine — tap, or hold to talk" />
+          </div>
+          <div className="min-w-0 flex-1">
+            {active ? (
+              <CompletionButtons activity={active} next={upcoming[0]} onDone={onDone} onMore={onMore} onSkip={onSkip} compact />
+            ) : (
+              <p className="px-3 text-[15px] font-medium text-ink-2">{pip.listening ? "Listening…" : "Tap Pip to talk"}</p>
+            )}
+          </div>
+        </div>
+      </div>
+
+      <ConfirmDialog
+        open={confirmEnd}
+        title="End this routine?"
+        body="It won't be saved to your history, and Pip won't learn from it."
+        confirmLabel="End routine"
+        onCancel={() => setConfirmEnd(false)}
+        onConfirm={() => {
+          leaving.current = true;
+          setConfirmEnd(false);
+          abandonSession();
+          router.push("/today");
+        }}
+      />
+
+      {/* A routine left running from earlier: don't pretend it's live */}
+      <AnimatePresence>
+        {stale && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="fixed inset-0 z-40 flex items-center justify-center bg-paper/92 px-6">
+            <motion.div initial={{ y: 24 }} animate={{ y: 0 }} className="surface-3 w-full max-w-[440px] rounded-[32px] px-7 pb-7 pt-3 text-center">
+              <div className="flex justify-center">
+                <BeeMascot state="sleeping" size={140} />
+              </div>
+              <h2 className="display text-[32px] leading-tight">This routine is from earlier</h2>
+              <p className="mt-2 text-[15.5px] text-ink-2">
+                You were getting ready for {session.title.toLowerCase()}, leaving {relativeDay(session.leaveAt, now).toLowerCase()} at {leave.time}
+                {leave.period}. Want to keep what you did, or let it go?
+              </p>
+              <div className="mt-6 flex flex-col gap-2">
+                <Button
+                  variant="honey"
+                  size="lg"
+                  onClick={() => {
+                    leaving.current = true;
+                    finishSession();
+                    router.push("/history");
+                  }}
+                >
+                  Save to history
+                </Button>
+                <Button
+                  variant="ghost"
+                  onClick={() => {
+                    leaving.current = true;
+                    abandonSession();
+                    router.push("/today");
+                  }}
+                >
+                  Discard it
+                </Button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Ready! */}
+      <AnimatePresence>
+        {done && (
+          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="fixed inset-0 z-40 flex items-center justify-center bg-honey-soft/85 px-6 dark:bg-paper/85">
+            <motion.div initial={{ y: 30, scale: 0.95 }} animate={{ y: 0, scale: 1 }} transition={{ type: "spring", stiffness: 200, damping: 22 }} className="surface-3 w-full max-w-[460px] rounded-[40px] px-8 pb-8 pt-4 text-center">
+              <div className="flex justify-center">
+                <BeeMascot state="success" size={170} />
+              </div>
+              <h2 className="display text-[44px] leading-none">You&apos;re ready.</h2>
+              <p className="mt-3 text-[17px] text-ink-2">
+                {session.completedAt && session.completedAt <= session.leaveAt
+                  ? `${Math.round((session.leaveAt - session.completedAt) / MIN)} minutes to spare. Go enjoy ${session.title.toLowerCase()}.`
+                  : "Out you go — I'll learn from today so tomorrow's plan fits better."}
+              </p>
+              <Button
+                variant="honey"
+                size="lg"
+                className="mt-7 w-full"
+                onClick={() => {
+                  leaving.current = true;
+                  finishSession();
+                  router.push("/history");
+                }}
+              >
+                Save & see how it went
+              </Button>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+}
+
+const STATUS: Record<RiskLevel, { label: string; cls: string }> = {
+  calm: { label: "On track", cls: "bg-sage/35 text-sage-ink" },
+  tight: { label: "Tight", cls: "bg-honey-soft text-amber-ink" },
+  late: { label: "Running late", cls: "bg-clay/30 text-clay-ink" },
+};
+
+/** One calm status pill in the header (replaces the duplicated gauges). */
+function StatusPill({ level, slackMinutes }: { level: RiskLevel; slackMinutes: number }) {
+  const s = STATUS[level];
+  const m = Math.round(Math.abs(slackMinutes));
+  const detail = slackMinutes >= 0 ? `${m} min spare` : m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m over` : `${m} min over`;
+  return (
+    <span role="status" aria-live="polite" className={`hidden items-center gap-2 rounded-full px-3.5 py-1.5 text-[13.5px] font-semibold sm:inline-flex ${s.cls}`}>
+      <span className="size-2 rounded-full bg-current" />
+      {s.label}
+      <span className="tabular font-medium opacity-75">· {detail}</span>
+    </span>
+  );
+}
+

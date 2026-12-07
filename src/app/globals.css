@@ -1,26 +1,772 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
+/* ------------------------------------------------------------------
+   BeeReady design tokens — themeable.
+   <html data-palette="…"> picks the theme, data-theme="light|dark" the mode.
+   Token names are roles, not colours: --honey is "the accent", whatever
+   the theme makes it. Theme metadata lives in src/lib/themes.ts.
+   ------------------------------------------------------------------ */ 
+
+/* ============ Theme 1 · Blossom (default) ============
+   Cherry blossom, dusty mauve and soft black, from the palette
+   Back in Black / Mountain Heather / Decanting / Funkie Friday / Moonscape,
+   with the bumblebee amber as a rare warm note. */
+:root,
+[data-palette="blossom"] {
+  --font-heading: var(--font-playfair);
+  --font-body: var(--font-dmsans);
+  --display-weight: 800;
+  --display-tracking: -0.015em;
+
+  /* Surfaces: blush paper, wine ink (v4, from the user's pink reference) */
+  --paper: #fcf0f4;
+  --paper-2: #f9e3ec;
+  --paper-3: #f4d2df;
+  --card: #fffafc;
+  --ink: #3f1d30;
+  --ink-2: #66404f;
+  --ink-3: #8b6475;
+  --ink-4: #b793a4;
+  --line: rgb(155 61 102 / 0.12);
+  --line-strong: rgb(155 61 102 / 0.22);
+  --outline: #3f1d30;
+  --scrim: #3f1d30;
+
+  /* Accent (named "honey" for history; in Blossom it is rose) */
+  --honey: #d77fa1;
+  --honey-2: #e8a9c1;
+  --honey-soft: #f9dce7;
+  --honey-deep: #b8527e;
+  --amber-ink: #9b3d66;
+  --on-honey: #3f1d30;
+  --wax: #fdf3f7;
+  --pollen: #e6a93f;
+
+  /* Primary button: a rose pill */
+  --btn-bg: #b8527e;
+  --btn-bg-hover: #a8456f;
+  --btn-ink: #ffffff;
+  --btn-border: #b8527e;
+  --btn-lip: 0 10px 22px -12px rgb(184 82 126 / 0.75);
+  --btn-lip-active: 0 4px 10px -6px rgb(184 82 126 / 0.6);
+
+  /* Logo */
+  --logo-1: #f4c9d8;
+  --logo-2: #d77fa1;
+  --logo-ink: #3f1d30;
+  --logo-shine: #fffafc;
+
+  /* Supporting naturals */
+  --sage: #bcd3bf;
+  --sage-ink: #3f6b4c;
+  --clay: #f0b9a6;
+  --clay-ink: #8f4436;
+  --rose: #f2b8cb;
+  --mist: #d8cdee;
+  --mist-ink: #5a4a8a;
+  --slate: #66404f;
+
+  /* Calendar tints: soft card fills + their text-safe inks */
+  --tint-1: #fbe1eb;
+  --tint-1-ink: #8f3a60;
+  --tint-2: #fdeedd;
+  --tint-2-ink: #8a4f2a;
+  --tint-3: #ebe4f8;
+  --tint-3-ink: #5a4a8a;
+  --tint-4: #fdf4d8;
+  --tint-4-ink: #7a5c12;
+  --tint-5: #e3f1e7;
+  --tint-5-ink: #3f6b4c;
+  --tint-6: #f6eef1;
+  --tint-6-ink: #66404f;
+
+  /* Decoration: stitched "lace" edge inside cards, timeline markers */
+  --stitch: rgb(215 127 161 / 0.5);
+  --marker: #e8a9c1;
+  --marker-ink: #b8527e;
+
+  /* Backdrop tint (overridden per atmosphere) */
+  --glow-1: #f9dce7;
+  --glow-2: #f9e3ec;
+  --glow-3: #fbe5df;
+  --glow-strength: 1;
+  --comb: rgb(215 127 161 / 0.12);
+
+  /* Elevation: soft, rose-tinted */
+  --shadow-1: 0 1px 0 rgb(63 29 48 / 0.03), 0 6px 16px -12px rgb(155 61 102 / 0.35);
+  --shadow-2: 0 1px 0 rgb(63 29 48 / 0.04), 0 16px 32px -20px rgb(155 61 102 / 0.42);
+  --shadow-3: 0 2px 0 rgb(63 29 48 / 0.04), 0 32px 64px -30px rgb(155 61 102 / 0.5);
+  --shadow-honey: var(--btn-lip);
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-1: 160ms;
+  --dur-2: 280ms;
+  --dur-3: 520ms;
+  --dur-atmo: 2400ms;
+
+  --pip-rim: rgb(255 255 255 / 0);
+  color-scheme: light;
 }
+
+[data-theme="dark"],
+[data-theme="dark"] [data-palette="blossom"] {
+  --paper: #1d1219;
+  --paper-2: #271922;
+  --paper-3: #34222d;
+  --card: #2a1b24;
+  --ink: #f6ecf1;
+  --ink-2: #dac8d1;
+  --ink-3: #ab97a3;
+  --ink-4: #7c6a76;
+  --line: rgb(240 217 228 / 0.1);
+  --line-strong: rgb(240 217 228 / 0.18);
+  --outline: #0b0910;
+  --scrim: #000000;
+
+  --honey: #d77fa1;
+  --honey-2: #e8a9c1;
+  --honey-soft: #55293f;
+  --honey-deep: #f0a6c3;
+  --amber-ink: #f6c3d6;
+  --on-honey: #2a1220;
+  --wax: #2f1e29;
+
+  --btn-bg: #e08aad;
+  --btn-bg-hover: #f0a6c3;
+  --btn-ink: #2a1220;
+  --btn-border: #e08aad;
+  --btn-lip: 0 10px 22px -12px rgb(0 0 0 / 0.8);
+  --btn-lip-active: 0 4px 10px -6px rgb(0 0 0 / 0.8);
+
+  --logo-1: #f0d9e4;
+  --logo-2: #c1a0ac;
+  --logo-ink: #16131f;
+  --logo-shine: #ffffff;
+
+  --sage: #66805a;
+  --sage-ink: #cfe3c2;
+  --clay: #b87262;
+  --clay-ink: #ffc9bb;
+  --rose: #b97a8e;
+  --mist: #5f6d8c;
+  --mist-ink: #c9d4ee;
+  --slate: #ab97a3;
+  --tint-1: rgb(215 127 161 / 0.16);
+  --tint-1-ink: #f6c3d6;
+  --tint-2: rgb(240 170 120 / 0.16);
+  --tint-2-ink: #f7cfae;
+  --tint-3: rgb(160 140 230 / 0.18);
+  --tint-3-ink: #d6cbf7;
+  --tint-4: rgb(235 200 90 / 0.15);
+  --tint-4-ink: #f3dd96;
+  --tint-5: rgb(120 190 140 / 0.16);
+  --tint-5-ink: #bfe3c9;
+  --tint-6: rgb(255 255 255 / 0.08);
+  --tint-6-ink: #e6d3dc;
+  --stitch: rgb(232 169 193 / 0.35);
+  --marker: #d77fa1;
+  --marker-ink: #f9dce7;
+
+
+  --glow-1: #2e2436;
+  --glow-2: #1f1a28;
+  --glow-3: #2c2028;
+  --comb: rgb(240 217 228 / 0.06);
+
+  --shadow-1: 0 1px 0 rgb(0 0 0 / 0.3), 0 6px 16px -12px rgb(0 0 0 / 0.6);
+  --shadow-2: 0 2px 0 rgb(0 0 0 / 0.3), 0 14px 30px -18px rgb(0 0 0 / 0.7);
+  --shadow-3: 0 3px 0 rgb(0 0 0 / 0.3), 0 30px 60px -28px rgb(0 0 0 / 0.8);
+
+  --pip-rim: rgb(240 217 228 / 0.45);
+  color-scheme: dark;
+}
+
+/* ============ Theme 2 · Honeycomb ============
+   Sunny cream paper, honey yellow, warm cocoa ink, chunky sticker buttons. */
+[data-palette="honeycomb"] {
+  --font-heading: var(--font-bricolage);
+  --font-body: var(--font-figtree);
+  --display-weight: 700;
+  --display-tracking: -0.03em;
+
+  --paper: #fffaf0;
+  --paper-2: #fff3d9;
+  --paper-3: #fde8b8;
+  --card: #ffffff;
+  --ink: #2b2118;
+  --ink-2: #57473a;
+  --ink-3: #7e6c5b;
+  --ink-4: #ad9b86;
+  --line: rgb(43 33 24 / 0.1);
+  --line-strong: rgb(43 33 24 / 0.2);
+  --outline: #2b2118;
+  --scrim: #2b2118;
+
+  --honey: #ffc21a;
+  --honey-2: #ffd65c;
+  --honey-soft: #ffeaa8;
+  --honey-deep: #e39a00;
+  --amber-ink: #8a5600;
+  --on-honey: #2b2118;
+  --wax: #fff6dc;
+  --pollen: #ffc21a;
+
+  --btn-bg: #ffc21a;
+  --btn-bg-hover: #ffd65c;
+  --btn-ink: #2b2118;
+  --btn-border: #2b2118;
+  --btn-lip: 0 3px 0 #2b2118;
+  --btn-lip-active: 0 1px 0 #2b2118;
+
+  --logo-1: #ffd766;
+  --logo-2: #ec9f19;
+  --logo-ink: #2a2620;
+  --logo-shine: #fff6d8;
+
+  --sage: #a8cf8e;
+  --sage-ink: #3e6b2c;
+  --clay: #f4a97f;
+  --clay-ink: #9a4520;
+  --rose: #f6a6b2;
+  --mist: #a9d3e0;
+  --mist-ink: #2f6577;
+  --slate: #57473a;
+
+  --tint-1: #fff0c4;
+  --tint-1-ink: #7a5200;
+  --tint-2: #ffe7d4;
+  --tint-2-ink: #8a4520;
+  --tint-3: #dceff5;
+  --tint-3-ink: #2f6577;
+  --tint-4: #e5f1da;
+  --tint-4-ink: #3e6b2c;
+  --tint-5: #ece6f5;
+  --tint-5-ink: #5a4a8a;
+  --tint-6: #f8f1e3;
+  --tint-6-ink: #57473a;
+  --stitch: transparent;
+  --marker: #ffc21a;
+  --marker-ink: #8a5600;
+
+  --glow-1: #ffd65c;
+  --glow-2: #fff3d9;
+  --glow-3: #ffe4b0;
+  --comb: rgb(227 154 0 / 0.16);
+
+  --shadow-1: 0 1px 0 rgb(43 33 24 / 0.06), 0 6px 16px -12px rgb(90 60 10 / 0.3);
+  --shadow-2: 0 2px 0 rgb(43 33 24 / 0.08), 0 14px 30px -18px rgb(90 60 10 / 0.35);
+  --shadow-3: 0 3px 0 rgb(43 33 24 / 0.08), 0 30px 60px -28px rgb(90 60 10 / 0.45);
+
+  --pip-rim: rgb(255 255 255 / 0);
+  color-scheme: light;
+}
+
+[data-palette="honeycomb"][data-theme="dark"],
+[data-theme="dark"] [data-palette="honeycomb"] {
+  --paper: #1c1915;
+  --paper-2: #26221c;
+  --paper-3: #332d24;
+  --card: #2a251f;
+  --ink: #fbf3e4;
+  --ink-2: #dccfb9;
+  --ink-3: #b3a58e;
+  --ink-4: #857864;
+  --line: rgb(255 240 210 / 0.1);
+  --line-strong: rgb(255 240 210 / 0.2);
+  --outline: #0f0d0a;
+  --scrim: #000000;
+
+  --honey: #ffc21a;
+  --honey-2: #ffd65c;
+  --honey-soft: #574214;
+  --honey-deep: #ffb21a;
+  --amber-ink: #ffd27a;
+  --on-honey: #2b2118;
+  --wax: #2e2618;
+
+  --btn-bg: #ffc21a;
+  --btn-bg-hover: #ffd65c;
+  --btn-ink: #2b2118;
+  --btn-border: #0f0d0a;
+  --btn-lip: 0 3px 0 #0f0d0a;
+  --btn-lip-active: 0 1px 0 #0f0d0a;
+
+  --sage: #6f9a5a;
+  --sage-ink: #c6e6b3;
+  --clay: #c47a55;
+  --clay-ink: #ffc2a2;
+  --rose: #c07a86;
+  --mist: #5f8c9a;
+  --mist-ink: #bfe3ee;
+  --slate: #b3a58e;
+
+  --tint-1: rgb(255 194 26 / 0.16);
+  --tint-1-ink: #ffd98a;
+  --tint-2: rgb(244 169 127 / 0.16);
+  --tint-2-ink: #ffc8a8;
+  --tint-3: rgb(120 190 215 / 0.18);
+  --tint-3-ink: #bfe3ee;
+  --tint-4: rgb(150 200 120 / 0.15);
+  --tint-4-ink: #c6e6b3;
+  --tint-5: rgb(170 150 230 / 0.16);
+  --tint-5-ink: #d6cbf7;
+  --tint-6: rgb(255 255 255 / 0.08);
+  --tint-6-ink: #dccfb9;
+  --stitch: transparent;
+  --marker: #ffc21a;
+  --marker-ink: #ffd98a;
+
+  --glow-1: #4a3712;
+  --glow-2: #26221c;
+  --glow-3: #3a2c16;
+  --comb: rgb(255 194 26 / 0.07);
+
+  --shadow-1: 0 1px 0 rgb(0 0 0 / 0.3), 0 6px 16px -12px rgb(0 0 0 / 0.6);
+  --shadow-2: 0 2px 0 rgb(0 0 0 / 0.3), 0 14px 30px -18px rgb(0 0 0 / 0.7);
+  --shadow-3: 0 3px 0 rgb(0 0 0 / 0.3), 0 30px 60px -28px rgb(0 0 0 / 0.8);
+
+  --pip-rim: rgb(255 214 140 / 0.5);
+  color-scheme: dark;
+}
+
+/* ============ Theme 3 · Grove ============
+   Sage, slate and charcoal with a warm amber note. Understated; the
+   theme suggested to men at sign-up (src/lib/onboarding.ts, suggestedTheme). */
+[data-palette="grove"] {
+  --font-heading: var(--font-bricolage);
+  --font-body: var(--font-dmsans);
+  --display-weight: 750;
+  --display-tracking: -0.03em;
+
+  --paper: #f1f3f0;
+  --paper-2: #e6eae4;
+  --paper-3: #d8dfd6;
+  --card: #fbfcfa;
+  --ink: #17201c;
+  --ink-2: #39463f;
+  --ink-3: #5a6860;
+  --ink-4: #8f9b94;
+  --line: rgb(23 32 28 / 0.1);
+  --line-strong: rgb(23 32 28 / 0.18);
+  --outline: #17201c;
+  --scrim: #17201c;
+
+  --honey: #4f8a72;
+  --honey-2: #8db8a5;
+  --honey-soft: #dcebe3;
+  --honey-deep: #2f6652;
+  --amber-ink: #275643;
+  --on-honey: #ffffff;
+  --wax: #edf3ef;
+  --pollen: #e0a03a;
+
+  --btn-bg: #1b2420;
+  --btn-bg-hover: #2f3b35;
+  --btn-ink: #f1f3f0;
+  --btn-border: #1b2420;
+  --btn-lip: 0 3px 0 #0b100d, 0 12px 22px -14px rgb(23 32 28 / 0.6);
+  --btn-lip-active: 0 1px 0 #0b100d;
+
+  --logo-1: #8db8a5;
+  --logo-2: #2f6652;
+  --logo-ink: #17201c;
+  --logo-shine: #f1f3f0;
+
+  --sage: #b3cbbd;
+  --sage-ink: #2f6652;
+  --clay: #e2b294;
+  --clay-ink: #8a4a2c;
+  --rose: #dcb6ae;
+  --mist: #b9c9d8;
+  --mist-ink: #34506e;
+  --slate: #39463f;
+
+  --tint-1: #deede5;
+  --tint-1-ink: #2a5c49;
+  --tint-2: #f6ead2;
+  --tint-2-ink: #7a5212;
+  --tint-3: #dfe8f2;
+  --tint-3-ink: #34506e;
+  --tint-4: #ebedde;
+  --tint-4-ink: #535e25;
+  --tint-5: #f3e2d8;
+  --tint-5-ink: #8a4a2c;
+  --tint-6: #eceeea;
+  --tint-6-ink: #39463f;
+  --stitch: transparent;
+  --marker: #4f8a72;
+  --marker-ink: #2f6652;
+
+  --glow-1: #dbe6df;
+  --glow-2: #e6eae4;
+  --glow-3: #ece4d4;
+  --comb: rgb(47 102 82 / 0.1);
+
+  --shadow-1: 0 1px 0 rgb(23 32 28 / 0.05), 0 6px 16px -12px rgb(23 32 28 / 0.35);
+  --shadow-2: 0 1px 0 rgb(23 32 28 / 0.06), 0 16px 32px -20px rgb(23 32 28 / 0.4);
+  --shadow-3: 0 2px 0 rgb(23 32 28 / 0.06), 0 32px 64px -30px rgb(23 32 28 / 0.5);
+
+  --pip-rim: rgb(255 255 255 / 0);
+  color-scheme: light;
+}
+
+[data-palette="grove"][data-theme="dark"],
+[data-theme="dark"] [data-palette="grove"] {
+  --paper: #151a17;
+  --paper-2: #1c231f;
+  --paper-3: #26302a;
+  --card: #1f2722;
+  --ink: #eef2ea;
+  --ink-2: #cdd6cb;
+  --ink-3: #9eaa9f;
+  --ink-4: #6f7b72;
+  --line: rgb(227 233 223 / 0.1);
+  --line-strong: rgb(227 233 223 / 0.18);
+  --outline: #0b0e0c;
+  --scrim: #000000;
+
+  --honey: #6fa58d;
+  --honey-2: #8db8a5;
+  --honey-soft: #26392f;
+  --honey-deep: #a9d2bf;
+  --amber-ink: #bfe0d0;
+  --on-honey: #0f1512;
+  --wax: #222b25;
+
+  --btn-bg: #dfe8da;
+  --btn-bg-hover: #ffffff;
+  --btn-ink: #151a17;
+  --btn-border: #dfe8da;
+  --btn-lip: 0 10px 22px -12px rgb(0 0 0 / 0.8);
+  --btn-lip-active: 0 4px 10px -6px rgb(0 0 0 / 0.8);
+
+  --logo-1: #dfe8da;
+  --logo-2: #9fb59a;
+  --logo-ink: #151a17;
+  --logo-shine: #ffffff;
+
+  --sage: #62805a;
+  --sage-ink: #cfe3c2;
+  --clay: #b07658;
+  --clay-ink: #ffcbb0;
+  --rose: #a97c75;
+  --mist: #5a6f80;
+  --mist-ink: #c7d6e3;
+  --slate: #9eaa9f;
+
+  --tint-1: rgb(79 138 114 / 0.16);
+  --tint-1-ink: #bfe0d0;
+  --tint-2: rgb(224 160 58 / 0.16);
+  --tint-2-ink: #f3d39a;
+  --tint-3: rgb(120 160 210 / 0.18);
+  --tint-3-ink: #c7d6e3;
+  --tint-4: rgb(170 180 100 / 0.15);
+  --tint-4-ink: #d9e0a8;
+  --tint-5: rgb(226 140 100 / 0.16);
+  --tint-5-ink: #ffcbb0;
+  --tint-6: rgb(255 255 255 / 0.08);
+  --tint-6-ink: #cdd6cb;
+  --stitch: transparent;
+  --marker: #8db8a5;
+  --marker-ink: #bfe0d0;
+
+  --glow-1: #22302a;
+  --glow-2: #1c231f;
+  --glow-3: #2a2a20;
+  --comb: rgb(197 214 192 / 0.06);
+
+  --shadow-1: 0 1px 0 rgb(0 0 0 / 0.3), 0 6px 16px -12px rgb(0 0 0 / 0.6);
+  --shadow-2: 0 2px 0 rgb(0 0 0 / 0.3), 0 14px 30px -18px rgb(0 0 0 / 0.7);
+  --shadow-3: 0 3px 0 rgb(0 0 0 / 0.3), 0 30px 60px -28px rgb(0 0 0 / 0.8);
+
+  --pip-rim: rgb(197 214 192 / 0.45);
+  color-scheme: dark;
+}
+
+/* Registered so atmosphere changes cross-fade instead of snapping */
+@property --glow-1 { syntax: "<color>"; inherits: true; initial-value: #f0d9e4; }
+@property --glow-2 { syntax: "<color>"; inherits: true; initial-value: #f6e9ef; }
+@property --glow-3 { syntax: "<color>"; inherits: true; initial-value: #f4dcd3; }
+
+html {
+  transition: --glow-1 var(--dur-atmo) var(--ease-in-out), --glow-2 var(--dur-atmo) var(--ease-in-out), --glow-3 var(--dur-atmo) var(--ease-in-out);
+}
+
+/* Atmospheres: set on <html data-atmosphere="…">; they only nudge the backdrop tint */
+[data-atmosphere="evening"] { --glow-1: #f6d3e0; --glow-3: #f8dcd2; }
+[data-atmosphere="late"] { --glow-1: #f8dad3; --glow-3: #fae3da; }
+[data-atmosphere="celebrate"] { --glow-1: #f9d3e2; --glow-3: #fbe9c8; --comb: rgb(215 127 161 / 0.2); }
+[data-palette="honeycomb"][data-atmosphere="evening"] { --glow-1: #ffc98a; --glow-3: #ffd9c2; }
+[data-palette="honeycomb"][data-atmosphere="late"] { --glow-1: #ffe0a8; --glow-3: #ffe6cc; }
+[data-palette="honeycomb"][data-atmosphere="celebrate"] { --glow-1: #ffd23f; --glow-3: #fff0a8; --comb: rgb(227 154 0 / 0.24); }
+[data-theme="dark"][data-atmosphere] { --glow-1: #3a1f2e; --glow-3: #2e1d22; }
+[data-palette="honeycomb"][data-theme="dark"][data-atmosphere] { --glow-1: #4a3712; --glow-3: #3a2c16; }
+[data-palette="grove"][data-atmosphere="evening"] { --glow-1: #d6e2dc; --glow-3: #eadcc6; }
+[data-palette="grove"][data-atmosphere="late"] { --glow-1: #ece0d0; --glow-3: #efe3d4; }
+[data-palette="grove"][data-atmosphere="celebrate"] { --glow-1: #d2e6dc; --glow-3: #f0e2c4; --comb: rgb(47 102 82 / 0.18); }
+[data-palette="grove"][data-theme="dark"][data-atmosphere] { --glow-1: #22302a; --glow-3: #2a2a20; }
+
+/* Backdrop motifs and per-theme ornaments. Elements marked .for-<theme>
+   only show under that theme (the root's data-palette, set before paint).
+   Blossom = cherry blossom, bows, hearts, stitched lace.
+   Honeycomb (neutral) = comb, daisies, hexagons. Grove (men) = pines, peaks, contour lines. */
+[data-motif] { display: none; }
+:root:not([data-palette="honeycomb"]):not([data-palette="grove"]) [data-motif="blossom"],
+[data-palette="honeycomb"] [data-motif="honeycomb"],
+[data-palette="grove"] [data-motif="grove"] { display: block; }
+
+:root[data-palette="honeycomb"] .for-blossom,
+:root[data-palette="grove"] .for-blossom,
+:root:not([data-palette="honeycomb"]) .for-honeycomb,
+:root:not([data-palette="grove"]) .for-grove { display: none !important; }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-paper: var(--paper);
+  --color-paper-2: var(--paper-2);
+  --color-paper-3: var(--paper-3);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-ink-4: var(--ink-4);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-honey: var(--honey);
+  --color-honey-2: var(--honey-2);
+  --color-honey-soft: var(--honey-soft);
+  --color-honey-deep: var(--honey-deep);
+  --color-amber-ink: var(--amber-ink);
+  --color-wax: var(--wax);
+  --color-on-honey: var(--on-honey);
+  --color-pollen: var(--pollen);
+  --color-scrim: var(--scrim);
+  --color-sage: var(--sage);
+  --color-sage-ink: var(--sage-ink);
+  --color-clay: var(--clay);
+  --color-clay-ink: var(--clay-ink);
+  --color-rose: var(--rose);
+  --color-mist: var(--mist);
+  --color-mist-ink: var(--mist-ink);
+  --color-slate: var(--slate);
+  --color-marker: var(--marker);
+  --color-marker-ink: var(--marker-ink);
+
+  --color-card: var(--card);
+  --color-outline: var(--outline);
+
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-heading), var(--font-body), ui-sans-serif, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Code", monospace;
+
+  /* Type scale — restrained, editorial */
+  --text-micro: 0.6875rem;
+  --text-micro--line-height: 1rem;
+  --text-micro--letter-spacing: 0.08em;
+  --text-display: 3.25rem;
+  --text-display--line-height: 1;
+  --text-display--letter-spacing: -0.02em;
+
+  --shadow-1: var(--shadow-1);
+  --shadow-2: var(--shadow-2);
+  --shadow-3: var(--shadow-3);
+  --shadow-honey: var(--shadow-honey);
+
+  --ease-out-soft: var(--ease-out);
+
+  --animate-breathe: breathe 5s var(--ease-in-out) infinite;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* ------------------------------------------------------------------
+   Base
+   ------------------------------------------------------------------ */
+
+html {
+  background: var(--paper);
+  overflow-x: clip;
+  -webkit-tap-highlight-color: transparent;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  overflow-x: clip;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: var(--font-sans);
+  transition: background-color var(--dur-atmo) var(--ease-in-out), color var(--dur-3) var(--ease-out);
+}
+
+::selection {
+  background: var(--honey-soft);
+  color: var(--ink);
+}
+
+:focus-visible {
+  outline: 2px solid var(--honey-deep);
+  outline-offset: 3px;
+}
+/* Text fields draw their own focus state */
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+/* Display type: Bricolage Grotesque. x-height matched so legacy sizes still fit. */
+.display {
+  /* Read the theme vars directly so a nested [data-palette] preview gets its own face */
+  font-family: var(--font-heading), var(--font-body), ui-sans-serif, sans-serif;
+  font-weight: var(--display-weight);
+  letter-spacing: var(--display-tracking);
+  font-size-adjust: 0.47;
+  font-variation-settings: "opsz" 48;
+}
+/* Emphasis inside headlines is a honey highlight, not italics */
+.display .italic,
+.display em {
+  font-style: normal;
+  color: var(--amber-ink);
+  background: linear-gradient(transparent 62%, var(--honey-soft) 62%, var(--honey-soft) 92%, transparent 92%);
+  padding: 0 0.06em;
+  border-radius: 0.1em;
+}
+
+.eyebrow {
+  font-size: var(--text-micro);
+  line-height: 1rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  font-weight: 700;
+  color: var(--ink-3);
+}
+
+/* ------------------------------------------------------------------
+   Surfaces — flat, solid, outlined. Three levels:
+   1: quiet inline controls · 2: cards & floating bars · 3: sheets/overlays
+   ------------------------------------------------------------------ */
+@layer components {
+.surface-1,
+.surface-2,
+.surface-3 {
+  position: relative;
+  background: var(--card);
+  border: 1px solid var(--line-strong);
+}
+.surface-1 {
+  box-shadow: var(--shadow-1);
+}
+.surface-2 {
+  box-shadow: var(--shadow-2);
+}
+.surface-3 {
+  border-color: var(--line);
+  box-shadow: var(--shadow-3);
+}
+
+/* Primary button. Look comes from the theme: soft black pill in Blossom,
+   yellow sticker with a pressable lip in Honeycomb. */
+.btn-honey {
+  position: relative;
+  color: var(--btn-ink);
+  background: var(--btn-bg);
+  border: 1.5px solid var(--btn-border);
+  box-shadow: var(--btn-lip);
+  transition: transform var(--dur-1) var(--ease-out), box-shadow var(--dur-1) var(--ease-out), background-color var(--dur-1);
+}
+.btn-honey:hover {
+  background: var(--btn-bg-hover);
+}
+.btn-honey:active {
+  transform: translateY(2px);
+  box-shadow: var(--btn-lip-active);
+}
+}
+
+/* Honeycomb tiles: colour comes from background-color, the comb is a mask */
+.comb-pattern {
+  background-color: var(--comb);
+  -webkit-mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'><path d='M28 0 L56 16.17 L56 48.5 L28 64.67 L0 48.5 L0 16.17 Z M28 64.67 L28 97' fill='none' stroke='black' stroke-width='1.5'/></svg>");
+  mask-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='56' height='97' viewBox='0 0 56 97'><path d='M28 0 L56 16.17 L56 48.5 L28 64.67 L0 48.5 L0 16.17 Z M28 64.67 L28 97' fill='none' stroke='black' stroke-width='1.5'/></svg>");
+  -webkit-mask-size: 56px 97px;
+  mask-size: 56px 97px;
+}
+
+@layer components {
+/* Soft card with an optional stitched "lace" edge (Blossom draws the stitch;
+   other themes set --stitch to transparent). Set the radius with --r. */
+.card-soft {
+  --r: 26px;
+  position: relative;
+  border-radius: var(--r);
+  background: linear-gradient(180deg, var(--card), color-mix(in oklab, var(--card) 72%, var(--paper-2)));
+  border: 1px solid var(--line-strong);
+  box-shadow: var(--shadow-2);
+}
+.card-soft::after,
+.tint-card::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border-radius: calc(var(--r) - 4px);
+  border: 1.5px dashed var(--stitch);
+  pointer-events: none;
+}
+/* Calendar block tinted by kind: set --t (fill) and --t-ink (text) inline */
+.tint-card {
+  --r: 18px;
+  position: relative;
+  border-radius: var(--r);
+  background: linear-gradient(100deg, var(--t), color-mix(in oklab, var(--t) 55%, var(--card)));
+  border: 1px solid color-mix(in oklab, var(--t-ink) 18%, transparent);
+  color: var(--ink);
+}
+[data-palette="grove"] .tint-card {
+  border-left: 3px solid var(--t-ink);
+}
+[data-palette="honeycomb"] .card-soft {
+  border-color: color-mix(in oklab, var(--honey-deep) 30%, transparent);
+}
+}
+
+/* Hexagon clip for avatars and badges */
+.hex {
+  clip-path: polygon(25% 3%, 75% 3%, 100% 50%, 75% 97%, 25% 97%, 0% 50%);
+}
+
+/* Arch frame for imagery */
+.arch {
+  border-radius: 999px 999px 28px 28px;
+}
+
+/* Hide scrollbars on horizontal rails while keeping them scrollable */
+.rail {
+  scrollbar-width: none;
+}
+.rail::-webkit-scrollbar {
+  display: none;
+}
+
+@keyframes breathe {
+  0%, 100% { transform: scale(1); opacity: 0.85; }
+  50% { transform: scale(1.06); opacity: 1; }
+}
+
+@keyframes drift {
+  0% { transform: translate3d(0, 0, 0) scale(1); }
+  50% { transform: translate3d(4%, -3%, 0) scale(1.08); }
+  100% { transform: translate3d(0, 0, 0) scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
 }

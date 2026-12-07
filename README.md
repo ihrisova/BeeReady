@@ -1,36 +1,39 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# BeeReady
 
-## Getting Started
+Ready when you are. A voice-first assistant, Pip the bee, that plans your getting-ready time backwards from when you need to leave and keeps you calmly on schedule while you get ready.
 
-First, run the development server:
+## Run it
+
+Needs Node 20+ and Docker.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install                 # frontend
+npm run api:install         # NestJS backend (server/)
+npm run db:up               # Postgres 17 in Docker (host port 5433)
+cp server/.env.example server/.env   # then fill in the values (see below)
+npm run api                 # backend on http://localhost:4000/api
+npm run dev                 # frontend on http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000, create an account, and go through onboarding. The browser only talks to `/api/*` on port 3000; Next proxies it to the backend (`BACKEND_URL`, default `http://localhost:4000`).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Keys and secrets
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+All secrets live in **`server/.env`** (git-ignored). The frontend needs no keys.
 
-## Learn More
+| Variable | What it does |
+| --- | --- |
+| `OPENROUTER_API_KEY` | Lets Pip answer open-ended chat through OpenRouter. `OPENROUTER_MODEL` picks the model (default `anthropic/claude-haiku-5.5`). |
+| `ELEVENLABS_API_KEY` | Gives Pip an ElevenLabs voice. `ELEVENLABS_VOICE_ID` / `ELEVENLABS_MODEL_ID` are optional. |
+| `JWT_SECRET` | Signs login sessions. Use a long random string. |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | On boot, this account is created (or promoted) as an admin for `/admin`. |
+| `DATABASE_URL` | Postgres connection. The default matches `docker-compose.yml`. |
 
-To learn more about Next.js, take a look at the following resources:
+Restart `npm run api` after changing `server/.env`. Without the OpenRouter/ElevenLabs keys everything still works: Pip uses its on-device intent engine and the browser's voice.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Where things are
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Admin console: http://localhost:3000/admin (sign in as the admin account)
+- Backend docs and endpoint list: [server/README.md](server/README.md)
+- Project guide and agent rules: [AGENTS.md](AGENTS.md)
+- Knowledge base (product, design, architecture, decisions, state): [knowledge-base/index.md](knowledge-base/index.md)
