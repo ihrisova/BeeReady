@@ -19,61 +19,61 @@ export default function AdminOverview() {
   const activity = useAdminData<AdminEvent[]>("/admin/activity?limit=8");
 
   if (error) return <ErrorNote message={error} onRetry={reload} />;
-  if (!data) return <p className="text-ink-3">Loading stats…</p>;
+  if (!data) return <p className="text-ink-3">Зареждам статистиката…</p>;
   const { users, bugs, events } = data;
   const completion = events.routinesStarted7d ? Math.round((events.routinesFinished7d / events.routinesStarted7d) * 100) : null;
 
   return (
     <div>
-      <PageHeader title="Overview" subtitle="How BeeReady is doing, at a glance." />
+      <PageHeader title="Преглед" subtitle="Как се справя BeeReady, накратко." />
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Stat label="Users" value={users.total} sub={`+${users.new7d} this week`} />
-        <Stat label="Active (7 days)" value={users.active7d} sub={`${users.active24h} in the last 24h`} />
-        <Stat label="Routines finished (7d)" value={events.routinesFinished7d} sub={completion !== null ? `${completion}% of ${events.routinesStarted7d} started` : "None started yet"} />
-        <Stat label="Open bugs" value={bugs.open} sub={`${bugs.inProgress} in progress · ${bugs.resolved} resolved`} />
+        <Stat label="Потребители" value={users.total} sub={`+${users.new7d} тази седмица`} />
+        <Stat label="Активни (7 дни)" value={users.active7d} sub={`${users.active24h} през последните 24 ч`} />
+        <Stat label="Завършени рутини (7 дни)" value={events.routinesFinished7d} sub={completion !== null ? `${completion}% от ${events.routinesStarted7d} започнати` : "Още няма започнати"} />
+        <Stat label="Отворени сигнали" value={bugs.open} sub={`${bugs.inProgress} в работа · ${bugs.resolved} оправени`} />
       </div>
 
       <div className="mt-3 grid gap-3 xl:grid-cols-2">
         <Card>
-          <h2 className="font-semibold">New sign-ups per day</h2>
-          <p className="text-[13px] text-ink-3">Last 30 days (UTC)</p>
+          <h2 className="font-semibold">Нови регистрации на ден</h2>
+          <p className="text-[13px] text-ink-3">Последните 30 дни (UTC)</p>
           <div className="mt-3">
-            <DayChart data={data.signupsByDay} kind="bar" unit="sign-up" label="New sign-ups per day" />
+            <DayChart data={data.signupsByDay} kind="bar" unit={["регистрация", "регистрации"]} label="Нови регистрации на ден" />
           </div>
         </Card>
         <Card>
-          <h2 className="font-semibold">Active users per day</h2>
-          <p className="text-[13px] text-ink-3">Distinct people who did anything, last 30 days</p>
+          <h2 className="font-semibold">Активни потребители на ден</h2>
+          <p className="text-[13px] text-ink-3">Различни хора, които са направили нещо, последните 30 дни</p>
           <div className="mt-3">
-            <DayChart data={data.activeByDay} kind="line" unit="user" label="Active users per day" />
+            <DayChart data={data.activeByDay} kind="line" unit={["потребител", "потребители"]} label="Активни потребители на ден" />
           </div>
         </Card>
       </div>
 
       <div className="mt-3 grid gap-3 lg:grid-cols-[1fr_1.2fr]">
         <Card>
-          <h2 className="font-semibold">Top actions this week</h2>
+          <h2 className="font-semibold">Най-чести действия тази седмица</h2>
           <div className="mt-4">
             <RankBars items={data.topEvents7d.map((e) => ({ label: EVENT_LABEL[e.type] ?? e.type, value: e.count }))} />
           </div>
           <dl className="mt-5 grid grid-cols-3 gap-2 border-t border-line pt-4 text-center text-[13px]">
             <div>
-              <dt className="text-ink-3">Admins</dt>
+              <dt className="text-ink-3">Админи</dt>
               <dd className="tabular text-[18px] font-semibold">{users.admins}</dd>
             </div>
             <div>
-              <dt className="text-ink-3">Disabled</dt>
+              <dt className="text-ink-3">Деактивирани</dt>
               <dd className="tabular text-[18px] font-semibold">{users.disabled}</dd>
             </div>
             <div>
-              <dt className="text-ink-3">Pip chats (7d)</dt>
+              <dt className="text-ink-3">Разговори с Биби (7 дни)</dt>
               <dd className="tabular text-[18px] font-semibold">{events.pipChats7d}</dd>
             </div>
           </dl>
         </Card>
         <Card>
           <div className="flex items-center justify-between">
-            <h2 className="font-semibold">Latest activity</h2>
+            <h2 className="font-semibold">Последна активност</h2>
             <Link href="/admin/activity" className="flex items-center gap-1 text-[13px] font-semibold text-amber-ink">
               All activity <ArrowRight className="size-3.5" />
             </Link>
@@ -87,14 +87,14 @@ export default function AdminOverview() {
                       {e.user.name}
                     </Link>
                   ) : (
-                    <span className="font-semibold text-ink-3">Deleted user</span>
+                    <span className="font-semibold text-ink-3">Изтрит потребител</span>
                   )}{" "}
                   <span className="text-ink-2">{(EVENT_LABEL[e.type] ?? e.type).toLowerCase()}</span>
                 </span>
                 <span className="shrink-0 text-[12.5px] text-ink-3">{ago(e.createdAt)}</span>
               </li>
             ))}
-            {activity.data?.length === 0 && <li className="py-3 text-[14px] text-ink-3">No activity yet.</li>}
+            {activity.data?.length === 0 && <li className="py-3 text-[14px] text-ink-3">Още няма активност.</li>}
           </ul>
         </Card>
       </div>

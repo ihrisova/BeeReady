@@ -10,14 +10,14 @@ import type { ThemeId } from "./themes";
 import type { ActivityKind, AgeRange, Gender, Occasion } from "./types";
 
 export const GENDER_OPTIONS: { id: Gender; label: string }[] = [
-  { id: "woman", label: "Woman" },
-  { id: "man", label: "Man" },
-  { id: "nonbinary", label: "Non-binary" },
-  { id: "unspecified", label: "Prefer not to say" },
+  { id: "woman", label: "Жена" },
+  { id: "man", label: "Мъж" },
+  { id: "nonbinary", label: "Небинарен" },
+  { id: "unspecified", label: "Предпочитам да не казвам" },
 ];
 
 export const AGE_OPTIONS: { id: AgeRange; label: string }[] = [
-  { id: "under18", label: "Under 18" },
+  { id: "under18", label: "Под 18" },
   { id: "18-24", label: "18–24" },
   { id: "25-34", label: "25–34" },
   { id: "35-44", label: "35–44" },
@@ -46,9 +46,9 @@ export function occasionOrder(gender?: Gender, age?: AgeRange): Occasion[] {
 
 export function occasionLabel(o: Occasion, age?: AgeRange): string {
   if (o === "school") {
-    if (age === "under18") return "School";
-    if (age === "18-24") return "Uni or college";
-    if (isParentAge(age)) return "The school run";
+    if (age === "under18") return "Училище";
+    if (age === "18-24") return "Университет";
+    if (isParentAge(age)) return "Децата на училище";
   }
   return OCCASIONS[o].label;
 }
@@ -79,14 +79,14 @@ export function suggestedKinds(occasions: Occasion[], gender?: Gender): Activity
 export function hairOptions(gender?: Gender): [("wash-and-go" | "styled" | "elaborate"), string, string][] {
   if (isMan(gender))
     return [
-      ["wash-and-go", "Towel-dry and go", "A quick comb at most."],
-      ["styled", "A bit of product", "Wax, clay or a quick blow-dry."],
-      ["elaborate", "Proper styling", "Blow-dry, product, getting it just right."],
+      ["wash-and-go", "Подсушаване и тръгвам", "Най-много едно сресване."],
+      ["styled", "Малко продукт", "Вакса, глина или бързо сешоар."],
+      ["elaborate", "Истинско оформяне", "Сешоар, продукт, докато стане точно."],
     ];
   return [
-    ["wash-and-go", "Wash and go", "Brush, tie, done."],
-    ["styled", "Styled", "Blow-dry or a quick style."],
-    ["elaborate", "It's a project", "Curls, braids, heat tools — it takes a while."],
+    ["wash-and-go", "Измивам и тръгвам", "Четка, ластик, готово."],
+    ["styled", "Оформена", "Сешоар или бърза прическа."],
+    ["elaborate", "Цял проект", "Къдрици, плитки, маша — отнема време."],
   ];
 }
 
@@ -109,17 +109,17 @@ interface PoolEntry extends PipQuestion {
 }
 
 const POOL: PoolEntry[] = [
-  { topic: "Running late", question: "What usually makes you run late?", options: ["Picking an outfit", "Snoozing", "Phone scrolling", "Can't find things"] },
-  { topic: "Outfit decisions", question: "Do you plan your outfit the night before?", options: ["Always", "Sometimes", "Never — I decide on the day"], when: (c) => c.kinds.includes("outfit") },
-  { topic: "Morning coffee", question: "Coffee at home or on the way?", options: ["At home", "On the way", "No coffee for me"], when: (c) => c.kinds.includes("coffee") },
-  { topic: "Commute", question: "How do you usually get where you're going?", options: ["Drive", "Public transport", "Walk or cycle", "It varies"] },
-  { topic: "Gym timing", question: "When do you usually train?", options: ["Before work", "Lunchtime", "After work", "Weekends"], when: (c) => c.occasions.includes("gym") },
-  { topic: "Shaving", question: "When do you prefer to shave?", options: ["In the shower", "At the sink", "Night before"], when: (c) => c.kinds.includes("shave") },
-  { topic: "Getting ready vibe", question: "What do you like on while getting ready?", options: ["Music", "A podcast", "Quiet", "TV in the background"] },
-  { topic: "Packing", question: "Do you pack your bag the night before?", options: ["Yes, always", "Sometimes", "Last minute, honestly"], when: (c) => c.kinds.includes("pack") },
-  { topic: "Big-event nerves", question: "Before something important, do you want extra time or a calm countdown?", options: ["Extra time", "Calm countdown", "Both, please"], when: (c) => c.occasions.includes("interview") || c.occasions.includes("date") },
-  { topic: "Exam mornings", question: "Do mornings before exams or lectures feel rushed?", options: ["Often", "Sometimes", "Rarely"], when: (c) => c.age === "under18" || c.age === "18-24" },
-  { topic: "Make-up timing", question: "Do you do make-up before or after getting dressed?", options: ["Before", "After", "It depends"], when: (c) => c.kinds.includes("makeup") },
+  { topic: "Закъснения", question: "Какво обикновено те кара да закъсняваш?", options: ["Изборът на дрехи", "Отлагам алармата", "Телефонът", "Не намирам нещата си"] },
+  { topic: "Избор на дрехи", question: "Подготвяш ли дрехите си от предната вечер?", options: ["Винаги", "Понякога", "Никога — решавам сутринта"], when: (c) => c.kinds.includes("outfit") },
+  { topic: "Сутрешно кафе", question: "Кафе вкъщи или по пътя?", options: ["Вкъщи", "По пътя", "Не пия кафе"], when: (c) => c.kinds.includes("coffee") },
+  { topic: "Придвижване", question: "Как обикновено стигаш до мястото?", options: ["С кола", "С градски транспорт", "Пеша или с колело", "Различно"] },
+  { topic: "Време за тренировка", question: "Кога обикновено тренираш?", options: ["Преди работа", "По обяд", "След работа", "През уикенда"], when: (c) => c.occasions.includes("gym") },
+  { topic: "Бръснене", question: "Кога предпочиташ да се бръснеш?", options: ["Под душа", "На мивката", "Предната вечер"], when: (c) => c.kinds.includes("shave") },
+  { topic: "Атмосфера", question: "Какво ти харесва да върви, докато се приготвяш?", options: ["Музика", "Подкаст", "Тишина", "Телевизор на фона"] },
+  { topic: "Чанта", question: "Подреждаш ли чантата си от предната вечер?", options: ["Да, винаги", "Понякога", "В последния момент"], when: (c) => c.kinds.includes("pack") },
+  { topic: "Важни събития", question: "Преди нещо важно искаш ли повече време или спокойно отброяване?", options: ["Повече време", "Спокойно отброяване", "И двете"], when: (c) => c.occasions.includes("interview") || c.occasions.includes("date") },
+  { topic: "Сутрини преди изпит", question: "Забързани ли са сутрините преди изпити или лекции?", options: ["Често", "Понякога", "Рядко"], when: (c) => c.age === "under18" || c.age === "18-24" },
+  { topic: "Кога гримът", question: "Гримираш ли се преди или след обличане?", options: ["Преди", "След", "Зависи"], when: (c) => c.kinds.includes("makeup") },
 ];
 
 /** Next fallback question not yet asked, or null when the pool runs out. */

@@ -23,7 +23,7 @@ export async function api<T = unknown>(path: string, init: RequestInit & { json?
       body: json !== undefined ? JSON.stringify(json) : rest.body,
     });
   } catch {
-    throw new ApiError(0, "Can't reach the BeeReady server. Is the backend running?");
+    throw new ApiError(0, "Няма връзка със сървъра на BeeReady. Работи ли бекендът?");
   }
   if (res.status === 204) return undefined as T;
   const text = await res.text();
@@ -39,7 +39,7 @@ export async function api<T = unknown>(path: string, init: RequestInit & { json?
         ? Array.isArray((body as { message: unknown }).message)
           ? ((body as { message: string[] }).message[0] ?? "")
           : String((body as { message: unknown }).message)
-        : "") || (res.status >= 500 ? "The server had a problem. Try again in a moment." : `Request failed (${res.status})`);
+        : "") || (res.status >= 500 ? "Сървърът има проблем. Опитай пак след малко." : `Заявката не успя (${res.status})`);
     throw new ApiError(res.status, msg, body);
   }
   return body as T;

@@ -50,7 +50,7 @@ References (saved, see [image index](../references/index.md)):
 | Lateness (clay) | `#e7b0a0` from the photo's terracotta | |
 | `--pollen` | `#d9a043`, the bumblebee's amber. Used sparingly: blossom stamens and Pip | |
 
-- Type: **Playfair Display 800** for display (`--display-tracking` −0.015em) and **DM Sans** for UI. `font-size-adjust: 0.47` keeps sizes consistent across themes.
+- Type (2026-12-08, Cyrillic): **Comfortaa 700** for display and **Manrope** for UI (was Playfair Display + DM Sans, which lack Cyrillic). Honeycomb: Rubik + Nunito. Grove: Geologica + Manrope. `font-size-adjust: 0.47` keeps sizes consistent across themes.
 - Backdrop: a soft heather/terracotta wash, a faint mauve honeycomb in the corners and cherry-blossom sprigs top-right and bottom-left.
 - Note: the user rejected a "Claude-like serif" (thin Instrument Serif) in v1. Playfair at heavy weight is different: high contrast and fashion-editorial, and it matches the reference card. **Ask the user to confirm the heading font.**
 

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { motion } from "motion/react";
-import { ArrowUpRight, Bookmark, Check, Play, X } from "lucide-react";
+import { ArrowUpRight, Bookmark, Camera, Check, ImagePlus, Play, X } from "lucide-react";
 import Link from "next/link";
 import { addCalendarItems, addEvent, addMemory, beginRoutine, patchMessage } from "@/lib/actions";
 import { CAL_KIND, dateKey, itemsFromImport, tintVars } from "@/lib/calendar";
@@ -40,7 +40,7 @@ export function CardView({ card, messageId, index }: { card: AssistantCard; mess
         <div className={shell}>
           <RiskIndicator level={card.level} slackMinutes={card.slackMinutes} note={card.note} />
           <p className="mt-2 text-[13px] text-ink-3">
-            Ready by <b className="tabular font-semibold text-ink">{fmtClock(card.finishAt)}</b> · leave at{" "}
+            Готовност в <b className="tabular font-semibold text-ink">{fmtClock(card.finishAt)}</b> · тръгване в{" "}
             <b className="tabular font-semibold text-ink">{fmtClock(card.leaveAt)}</b>
           </p>
         </div>
@@ -49,10 +49,14 @@ export function CardView({ card, messageId, index }: { card: AssistantCard; mess
       return <MemoryConfirm card={card} messageId={messageId} index={index} />;
     case "import":
       return <ImportCard card={card} messageId={messageId} index={index} />;
+    case "photo-request":
+      return <PhotoRequestCard card={card} messageId={messageId} index={index} />;
+    case "suggestions":
+      return <SuggestionChips items={card.items} />;
     case "inspiration":
       return (
         <div className={shell}>
-          <p className="eyebrow mb-2">Pinterest searches</p>
+          <p className="eyebrow mb-2">Търсения в Pinterest</p>
           <div className="flex flex-wrap gap-2">
             {card.queries.map((q) => (
               <a
@@ -84,11 +88,11 @@ function ScheduleCard({ card }: { card: Extract<AssistantCard, { type: "schedule
         <div>
           <p className="eyebrow">{card.title}</p>
           <p className="mt-1 text-[13px] text-ink-3">
-            Arrive {fmtClock(card.eventAt)} · {card.travelMinutes} min travel
+            Пристигане {fmtClock(card.eventAt)} · {card.travelMinutes} мин път
           </p>
         </div>
         <div className="text-right">
-          <p className="text-[12px] text-ink-3">Start at</p>
+          <p className="text-[12px] text-ink-3">Започни в</p>
           <p className="tabular text-[30px] font-light leading-none tracking-tight">
             {start.time}
             <span className="ml-0.5 text-[13px] font-medium uppercase text-ink-3">{start.period}</span>
@@ -108,7 +112,7 @@ function ScheduleCard({ card }: { card: Extract<AssistantCard, { type: "schedule
             router.push("/live");
           }}
         >
-          Start now
+          Започни сега
         </Button>
         <Button
           variant="outline"
@@ -120,9 +124,9 @@ function ScheduleCard({ card }: { card: Extract<AssistantCard, { type: "schedule
             setSaved(true);
           }}
         >
-          {saved ? "Added to Today" : "Save for later"}
+          {saved ? "Добавено в Днес" : "Запази за по-късно"}
         </Button>
-        <span className="tabular ml-auto text-[12px] text-ink-3">{fmtDuration(total)} total</span>
+        <span className="tabular ml-auto text-[12px] text-ink-3">{fmtDuration(total)} общо</span>
       </div>
     </div>
   );
@@ -139,7 +143,7 @@ function AlternativesCard({ card }: { card: Extract<AssistantCard, { type: "alte
   };
   return (
     <div className={shell}>
-      <p className="eyebrow mb-3">Three ways to do it</p>
+      <p className="eyebrow mb-3">Три начина да го направиш</p>
       <ul className="space-y-3">
         {card.options.map((o) => {
           const total = o.activities.reduce((s, a) => s + a.minutes, 0) + o.bufferMinutes;
@@ -152,7 +156,7 @@ function AlternativesCard({ card }: { card: Extract<AssistantCard, { type: "alte
                 <span className="flex items-baseline justify-between">
                   <span className="text-[15px] font-semibold">{o.name}</span>
                   <span className="tabular text-[13px] text-ink-3">
-                    start {fmtClock(o.startAt)} · {total} min
+                    начало {fmtClock(o.startAt)} · {total} мин
                   </span>
                 </span>
                 <span className="mt-0.5 block text-[13px] text-ink-3">{o.blurb}</span>
@@ -200,27 +204,27 @@ function MemoryConfirm({ card, messageId, index }: { card: Extract<AssistantCard
   };
   return (
     <motion.div layout className={`${shell} relative overflow-hidden`}>
-      <p className="eyebrow">Remember this?</p>
+      <p className="eyebrow">Да запомня ли това?</p>
       <p className="display mt-1.5 text-[22px] leading-tight">“{card.text}”</p>
       {card.resolved ? (
         <p className="mt-3 inline-flex items-center gap-1.5 text-[13px] font-medium text-sage-ink">
           {card.resolved === "saved" ? (
             <>
-              <Check className="size-4" /> Saved to memories
+              <Check className="size-4" /> Запазено в спомените
             </>
           ) : (
             <>
-              <X className="size-4" /> Not saved
+              <X className="size-4" /> Не е запазено
             </>
           )}
         </p>
       ) : (
         <div className="mt-3 flex gap-2">
           <Button variant="ink" size="sm" icon={<Check className="size-3.5" />} onClick={() => resolve("saved")}>
-            Remember
+            Запомни
           </Button>
           <Button variant="ghost" size="sm" onClick={() => resolve("dismissed")}>
-            Not now
+            Не сега
           </Button>
         </div>
       )}
@@ -228,13 +232,13 @@ function MemoryConfirm({ card, messageId, index }: { card: Extract<AssistantCard
   );
 }
 
-const WD = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const WD = ["нд", "пн", "вт", "ср", "чт", "пт", "сб"];
 
 function whenLabel(b: ImportedBlock) {
-  if (b.date) return new Date(`${b.date}T00:00`).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" });
+  if (b.date) return new Date(`${b.date}T00:00`).toLocaleDateString("bg-BG", { weekday: "short", month: "short", day: "numeric" });
   const days = (b.weekdays ?? []).slice().sort((a, c) => ((a + 6) % 7) - ((c + 6) % 7));
-  if (days.length === 5 && [1, 2, 3, 4, 5].every((d) => days.includes(d))) return "Weekdays";
-  if (days.length === 7) return "Every day";
+  if (days.length === 5 && [1, 2, 3, 4, 5].every((d) => days.includes(d))) return "Делнични дни";
+  if (days.length === 7) return "Всеки ден";
   return days.map((d) => WD[d]).join(", ");
 }
 
@@ -251,10 +255,10 @@ function ImportCard({ card, messageId, index }: { card: Extract<AssistantCard, {
         <span className="flex size-9 items-center justify-center rounded-full bg-honey-soft text-amber-ink">
           <Check className="size-4.5" />
         </span>
-        <p className="flex-1 text-[14px] text-ink-2">{card.resolved === "added" ? `Added ${card.added ?? 0} to your calendar.` : "Left out of your calendar."}</p>
+        <p className="flex-1 text-[14px] text-ink-2">{card.resolved === "added" ? `Добавени ${card.added ?? 0} в календара ти.` : "Не са добавени в календара."}</p>
         {card.resolved === "added" && (
           <Link href="/calendar" className="text-[13.5px] font-semibold text-ink underline decoration-honey decoration-2 underline-offset-4">
-            Open calendar
+            Отвори календара
           </Link>
         )}
       </div>
@@ -281,7 +285,7 @@ function ImportCard({ card, messageId, index }: { card: Extract<AssistantCard, {
                   <span className="block truncate text-[14.5px] font-semibold text-ink">{b.title}</span>
                   <span className="tabular block truncate text-[12.5px] text-ink-2">
                     {whenLabel(b)} · {b.start}–{b.end}
-                    {b.location ? ` · ${b.location}` : ""} · {CAL_KIND[b.kind]?.label ?? "Other"}
+                    {b.location ? ` · ${b.location}` : ""} · {CAL_KIND[b.kind]?.label ?? "Друго"}
                   </span>
                 </span>
               </label>
@@ -301,12 +305,67 @@ function ImportCard({ card, messageId, index }: { card: Extract<AssistantCard, {
             resolve("added", chosen.length);
           }}
         >
-          Add {count} to calendar
+          Добави {count} в календара
         </Button>
         <Button variant="ghost" size="sm" onClick={() => resolve("dismissed")}>
-          Not now
+          Не сега
         </Button>
       </div>
+    </div>
+  );
+}
+
+/** Bibi asked to see something: open BeeReady's camera, or pick a photo. */
+function PhotoRequestCard({ card, messageId, index }: { card: Extract<AssistantCard, { type: "photo-request" }>; messageId: string; index: number }) {
+  const { openCamera, pickPhoto } = usePip();
+  const req = { purpose: card.purpose, asked: card.asked };
+  const used = () => patchMessage(messageId, (m) => ({ ...m, cards: m.cards?.map((c, i) => (i === index && c.type === "photo-request" ? { ...c, resolved: true } : c)) }));
+  return (
+    <div className={`${shell} flex flex-wrap items-center gap-2`}>
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-honey-soft text-amber-ink">
+        <Camera className="size-4.5" />
+      </span>
+      <p className="min-w-0 flex-1 text-[14px] text-ink-2">
+        Биби иска да види: <b className="font-semibold text-ink">{card.asked}</b>
+      </p>
+      <div className="flex gap-2">
+        <Button
+          variant={card.resolved ? "outline" : "honey"}
+          size="sm"
+          icon={<Camera className="size-3.5" />}
+          onClick={() => {
+            used();
+            openCamera(req);
+          }}
+        >
+          {card.resolved ? "Снимай пак" : "Снимай"}
+        </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          icon={<ImagePlus className="size-3.5" />}
+          onClick={() => {
+            used();
+            pickPhoto(req);
+          }}
+        >
+          Галерия
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** Follow-ups Bibi suggests after a photo; tapping one says it. */
+function SuggestionChips({ items }: { items: string[] }) {
+  const { send } = usePip();
+  return (
+    <div className="flex flex-wrap gap-2">
+      {items.map((s) => (
+        <button key={s} onClick={() => void send(s, "text")} className="rounded-full bg-honey-soft/70 px-3.5 py-1.5 text-[13.5px] font-medium text-amber-ink transition hover:bg-honey-soft">
+          {s}
+        </button>
+      ))}
     </div>
   );
 }

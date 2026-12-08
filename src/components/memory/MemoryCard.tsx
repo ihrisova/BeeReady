@@ -7,17 +7,17 @@ import { forgetMemory, updateMemory } from "@/lib/actions";
 import type { Memory, MemoryCategory } from "@/lib/types";
 
 const CAT: Record<MemoryCategory, { label: string; color: string }> = {
-  timing: { label: "Timing", color: "var(--honey)" },
-  routine: { label: "Routine", color: "var(--mist)" },
-  style: { label: "Style", color: "var(--rose)" },
-  preference: { label: "Preference", color: "var(--sage)" },
-  life: { label: "Life", color: "var(--clay)" },
+  timing: { label: "Време", color: "var(--honey)" },
+  routine: { label: "Рутина", color: "var(--mist)" },
+  style: { label: "Стил", color: "var(--rose)" },
+  preference: { label: "Предпочитание", color: "var(--sage)" },
+  life: { label: "Живот", color: "var(--clay)" },
 };
 
 const SOURCE: Record<Memory["source"], string> = {
-  onboarding: "From setup",
-  learned: "Learned from your routines",
-  you: "You told me",
+  onboarding: "От настройката",
+  learned: "Научено от рутините ти",
+  you: "Ти ми каза",
 };
 
 /** A memory reads like a note Pip wrote down — editable, pinnable, forgettable. */
@@ -42,7 +42,7 @@ export function MemoryCard({ memory, compact = false }: { memory: Memory; compac
           className="mt-2 flex items-start gap-2"
         >
           <label htmlFor={`mem-${memory.id}`} className="sr-only">
-            Edit memory
+            Редактирай спомен
           </label>
           <textarea
             id={`mem-${memory.id}`}
@@ -60,7 +60,7 @@ export function MemoryCard({ memory, compact = false }: { memory: Memory; compac
               }
             }}
             rows={2} className="display min-w-0 flex-1 resize-none bg-transparent text-[20px] leading-snug focus:outline-none" />
-          <button type="submit" aria-label="Save memory" className="rounded-full bg-ink p-2 text-paper">
+          <button type="submit" aria-label="Запази спомена" className="rounded-full bg-ink p-2 text-paper">
             <Check className="size-4" />
           </button>
         </form>
@@ -71,13 +71,13 @@ export function MemoryCard({ memory, compact = false }: { memory: Memory; compac
         <div className="mt-3 flex items-center justify-between">
           <span className="text-[12px] text-ink-4">{SOURCE[memory.source]}</span>
           <span className="flex gap-1 opacity-70 transition group-hover:opacity-100 group-focus-within:opacity-100">
-            <button aria-label={memory.pinned ? "Unpin" : "Pin"} onClick={() => updateMemory(memory.id, { pinned: !memory.pinned })} className="rounded-full p-2 text-ink-3 transition hover:bg-ink/5 hover:text-ink">
+            <button aria-label={memory.pinned ? "Откачи" : "Закачи"} onClick={() => updateMemory(memory.id, { pinned: !memory.pinned })} className="rounded-full p-2 text-ink-3 transition hover:bg-ink/5 hover:text-ink">
               <Pin className={`size-4 ${memory.pinned ? "fill-current" : ""}`} />
             </button>
-            <button aria-label="Edit" onClick={() => setEditing(true)} className="rounded-full p-2 text-ink-3 transition hover:bg-ink/5 hover:text-ink">
+            <button aria-label="Редактирай" onClick={() => setEditing(true)} className="rounded-full p-2 text-ink-3 transition hover:bg-ink/5 hover:text-ink">
               <Pencil className="size-4" />
             </button>
-            <button aria-label="Forget" onClick={() => forgetMemory(memory.id)} className="rounded-full p-2 text-ink-3 transition hover:bg-clay/15 hover:text-clay-ink">
+            <button aria-label="Забрави" onClick={() => forgetMemory(memory.id)} className="rounded-full p-2 text-ink-3 transition hover:bg-clay/15 hover:text-clay-ink">
               <Trash2 className="size-4" />
             </button>
           </span>

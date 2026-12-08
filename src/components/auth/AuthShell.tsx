@@ -14,7 +14,7 @@ export function AuthShell({ title, subtitle, mood, children, footer }: { title: 
   return (
     <div className="mx-auto grid min-h-dvh max-w-[1180px] items-center gap-8 px-5 py-8 lg:grid-cols-[1.05fr_1fr] lg:gap-14 lg:px-10">
       <section className="relative flex flex-col items-start lg:min-h-[560px] lg:justify-between">
-        <Link href="/" aria-label="BeeReady home">
+        <Link href="/" aria-label="BeeReady начало">
           <Wordmark />
         </Link>
         <div className="mt-8 flex items-center gap-5 lg:mt-0 lg:block">
@@ -35,7 +35,7 @@ export function AuthShell({ title, subtitle, mood, children, footer }: { title: 
             <p className="mt-3 max-w-[26rem] text-[16px] text-ink-2">{subtitle}</p>
           </div>
         </div>
-        <p className="mt-6 hidden text-[13px] text-ink-3 lg:block">Pip plans backwards from when you need to leave, so you can just get ready.</p>
+        <p className="mt-6 hidden text-[13px] text-ink-3 lg:block">Биби планира назад от момента, в който трябва да тръгнеш, а ти просто се приготвяш.</p>
       </section>
       <motion.section
         initial={reduce ? false : { opacity: 0, y: 14 }}
@@ -92,7 +92,7 @@ export function Field({
           className="h-12 min-w-0 flex-1 rounded-2xl bg-transparent px-4 text-[16px] text-ink placeholder:text-ink-4 focus:outline-none"
         />
         {isPassword && (
-          <button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? "Hide password" : "Show password"} className="mr-2 flex size-9 items-center justify-center rounded-full text-ink-3 hover:bg-paper-2 hover:text-ink">
+          <button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? "Скрий паролата" : "Покажи паролата"} className="mr-2 flex size-9 items-center justify-center rounded-full text-ink-3 hover:bg-paper-2 hover:text-ink">
             {show ? <EyeOff className="size-4.5" /> : <Eye className="size-4.5" />}
           </button>
         )}

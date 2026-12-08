@@ -53,7 +53,7 @@ export class AuthController {
   @Post('signup')
   async signup(@Body() dto: SignupDto, @Res({ passthrough: true }) res: Response) {
     if (await this.users.emailExists(dto.email)) {
-      throw new ConflictException('An account with that email already exists');
+      throw new ConflictException('Вече има акаунт с този имейл');
     }
     const user = await this.users.create(dto);
     await this.setSession(res, user);
@@ -66,8 +66,8 @@ export class AuthController {
   async login(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response) {
     const found = await this.users.findByEmailWithPassword(dto.email);
     const ok = await bcrypt.compare(dto.password, found?.passwordHash ?? DUMMY_HASH);
-    if (!found || !ok) throw new UnauthorizedException('Invalid email or password');
-    if (found.disabled) throw new ForbiddenException('This account has been disabled');
+    if (!found || !ok) throw new UnauthorizedException('Грешен имейл или парола');
+    if (found.disabled) throw new ForbiddenException('Този акаунт е деактивиран');
     const user = (await this.users.findById(found.id))!;
     await this.users.touchLastSeen(user, true);
     await this.setSession(res, user);

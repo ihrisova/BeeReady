@@ -60,7 +60,7 @@ export interface BeeMascotProps {
   variant?: MascotId;
 }
 
-export function BeeMascot({ state = "idle", size = 160, amplitude, gaze, className, title = "Pip, your BeeReady assistant", variant }: BeeMascotProps) {
+export function BeeMascot({ state = "idle", size = 160, amplitude, gaze, className, title = "Биби, твоят асистент в BeeReady", variant }: BeeMascotProps) {
   const { settings } = useApp();
   const skin = (variant ? mascotById(variant) : resolveMascot(settings.palette, settings.mascot)).skin;
   const isCat = skin.species === "cat";

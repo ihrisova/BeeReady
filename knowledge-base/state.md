@@ -1,5 +1,30 @@
 # Current State
 
+## Latest: Bulgarian app, Bibi, chat history, voices, timetable and photo fixes (2026-12-08)
+
+User asked for: chat history, a fixed dropdown, a different font, voice options for non-admin users, correct local time, the app in Bulgarian, a fix for "the timetable problem", and Pip renamed to Bibi. They said an ElevenLabs key was added, and that their images weren't accepted.
+
+- **Bulgarian everywhere** (see [decisions](decisions.md)): all pages, admin included, the on-device brain ([brain.ts](../src/lib/brain.ts), Cyrillic-safe word matching), Bulgarian activity/occasion keywords ([activities.ts](../src/lib/activities.ts)), server prompts ("always reply in Bulgarian"), server error messages for auth/photos/TTS. Gender helpers in [i18n.ts](../src/lib/i18n.ts). Saved English labels and sample titles are migrated on load (`migrate()` in [store.ts](../src/lib/store.ts)). Speech recognition and browser speech use `bg-BG`; ElevenLabs gets `language_code: "bg"` on turbo/flash v2.5 models.
+- **Pip → Биби** in all visible text and AI prompts. Code names unchanged. The pitch deck in `presentation/` still says Pip (not touched).
+- **Time**: `fmtClock`/`clockParts` are 24-hour (no am/pm); dates use `bg-BG` ([time.ts](../src/lib/time.ts)). The client was already on local time. The bug was the LLM: it never got the time and guessed. Its context now has local date/time/time zone + today's remaining calendar ([PipProvider.tsx](../src/components/assistant/PipProvider.tsx)). Also fixed: the latest message was sent to the LLM twice.
+- **Chat history**: `chatHistory` threads in the store, `newChat` / `openChat` / `deleteChat` in [actions.ts](../src/lib/actions.ts), a history view and "Нов разговор" in [AssistantPanel.tsx](../src/components/assistant/AssistantPanel.tsx).
+- **Dropdown**: new [Dropdown.tsx](../src/components/ui/Dropdown.tsx) (themed listbox, keyboard, flips upwards) replaces every native `<select>`.
+- **Fonts**: see [decisions](decisions.md) and [themes](design/themes.md). With `lang="bg"` the fonts use Bulgarian letter shapes; if the user prefers Russian-style letters, use a different `lang` on `<html>` or `font-feature-settings: "locl" 0`.
+- **Voices for everyone**: Profile → "Гласът на Биби" ([VoicePicker.tsx](../src/components/settings/VoicePicker.tsx)), `GET /api/voices`, `voiceId` on `/api/tts` ([tts.module.ts](../server/src/tts/tts.module.ts), [elevenlabs.service.ts](../server/src/ai/elevenlabs.service.ts)). Found: the configured default voice (`ELEVENLABS_VOICE_ID`, "Rachel") is **not on the account**, so every TTS call failed. The server now falls back to the admin setting, then the first female account voice (Sarah). The key is on the **free plan**: library voices (Georgi and Moonglow, both Bulgarian, plus Zara) return "Free users cannot use library voices via the API". The server probes once and hides them. The key also lacks `user_read` (harmless).
+- **Timetable (week view)** ([calendar page](../src/app/(app)/calendar/page.tsx)): overlapping blocks now share the column side by side (they were drawn on top of each other), the first hour label shows, short blocks show "time + title" on one line, clicking a block opens its edit sheet, the now-line and positions are DST-safe, and the week label reads "7 – 13 декември". Day view titles wrap to 2 lines instead of truncating. **Assumption:** the user did not say what "the timetable problem" was; these were the visible defects. Photo import is the other candidate (below).
+- **Photos not accepted**: the server read every test image fine (to 1.3 MB). The likely cause is the browser: iPhone HEIC photos can't be decoded by Chrome/Edge on Windows, and the file picker hid `.heic`. Now: the picker accepts `.heic/.heif/.pdf`; HEIC, PDF, non-image and >40 MB files get a clear Bulgarian explanation; photos can be dragged onto Bibi's panel or pasted with Ctrl+V; more error codes are explained. Installing `heic2any` (real HEIC conversion) was **blocked by the permission check**; ask the user before retrying.
+- Checks run: `tsc --noEmit` (app + server), `eslint src`, `npm run build` all pass (server `npm run build` not run, because it crashes the running watcher). curl: `/api/voices` (21 voices), Bulgarian TTS 200, Bulgarian chat stating the correct local time. Brain phrases tested with a jiti script. In the browser (1440×900): Today, Calendar week with an overlapping block, chat send → new chat → history → reopen, Profile dropdown (mouse + keyboard), voice select + preview (TTS 200) as a normal user, HEIC drop message, JPEG timetable drop → import card with correct Bulgarian weekdays.
+- Test account: `QA_EMAIL`/`QA_PASSWORD` in [server/.env.example](../server/.env.example) (local only; its account name shows as "???" because it was created through a shell with the wrong encoding).
+- Haiku QA (medium) was started but **stopped by the user** before it reported; its only result was that chat history persists across reload. Re-run it when convenient.
+- Nothing committed.
+
+## Latest: simple pitch deck (2026-12-07)
+
+- At the user's request, the old animated deck and PowerPoint export in `presentation/` were deleted (git-ignored, so they can't be recovered) and replaced with a simple 5-slide vanilla deck in the Blossom style, using the new Pip and logo. See [pitch deck](product/pitch-deck.md).
+- Checks run: `tsc` and `npm run build` succeed. The agent reviewed every slide in the browser pane at 1600×900. Haiku QA not run.
+- 2026-12-08: added a PowerPoint version (`npm run pptx` → `presentation/BeeReady.pptx`). It passes validate.py, and all 5 slides were rendered through real PowerPoint and reviewed.
+- Open: user review of the content and look.
+
 ## Latest: v5 mascot redraw + new logo (2026-12-07)
 
 - User uploaded a logo image ([beeready-logo-cloud-bee-ref-v1.webp](references/beeready-logo-cloud-bee-ref-v1.webp)) and asked to "completely remake the mascot models" in that style and make it the logo.
@@ -7,7 +32,7 @@
   - Pip is now flat sticker art in the shared [pipArt.tsx](../src/components/mascot/pipArt.tsx), which the animated [BeeMascot.tsx](../src/components/mascot/BeeMascot.tsx) and the logo both use. All 4 skins (Bumble, Petal, Honey, Kitty) were redrawn. `MascotSkin` is now flat colours only ([themes.ts](../src/lib/themes.ts)). The motion model and moods are unchanged.
   - Logo built in code ([Wordmark.tsx](../src/components/brand/Wordmark.tsx)): the full `LogoLockup` (script "BeeReady" on a cloud with Pip) is on `/`, the header `Wordmark` is Pip plus the script name, and the favicon is [icon.svg](../src/app/icon.svg). The stock `favicon.ico` was deleted. Dancing Script was added as `--font-script`. The auth screen's hexagon behind Pip is now the cloud.
 - Checks run: `tsc --noEmit` and eslint on the changed files are clean. The agent viewed every skin and mood enlarged in the browser, plus the lockup next to the reference, and tweaked the wing lines, eyes, flower and text weight. **Haiku QA (medium)** passed Pip on Today, Calendar, Profile and 404, every skin and mood, the script font at 1280 and 375 px, `/icon.svg` (200, svg) and the console (no errors). Its "/live is blank" finding is just `/live` redirecting to `/today` when no routine is running (agent checked).
-- Open: user review of the new look. At 375 px on /profile the floating Pip covers the end of the "Look & feel" subtitle (an existing layout issue; Pip's size didn't change). The 404 page still puts Pip in a hexagon cell. Dark mode was not properly checked. The pitch deck (`presentation/src/pip/`) still has the old Pip. Unused `--logo-*` tokens remain in globals.css. Nothing committed.
+- Open: user review of the new look. At 375 px on /profile the floating Pip covers the end of the "Look & feel" subtitle (an existing layout issue; Pip's size didn't change). The 404 page still puts Pip in a hexagon cell. Dark mode was not properly checked. Unused `--logo-*` tokens remain in globals.css. Nothing committed.
 
 ## Pip logo concepts (2026-12-07)
 
@@ -51,7 +76,7 @@
 - Used the app's default Bumble Pip as the reference for an illustrated wordmark and icon. The [concept record](references/beeready-cartoon-logo-concepts.md) contains Pip Peek v1 and v2, Pip Perch v1, and visual review of each. Pip Peek v2 places the bee below the B with an upward gaze and a mauve glint. Pip Perch uses a lower-right placement and a mauve swoop.
 - User selection pending. These are raster concept boards for comparison.
 
-## Latest: Bulgarian pitch deck (2026-12-01)
+## Bulgarian pitch deck (2026-12-01, superseded by the simple deck)
 
 - Done: a standalone animated presentation in `presentation/` (Vite + React + Motion; its own package.json, kept out of the website bundle at the user's request). It has 6 slides (title with author, idea, how it works, inspiration, tech with logos, thanks), a honeycomb wipe and Pip flying between slides. It builds to one offline `dist/index.html` and has an "Изтегли PowerPoint" button (native pptxgenjs slides with honeycomb transitions and entrance animations). See [pitch deck](product/pitch-deck.md).
 - Checks run:

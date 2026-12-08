@@ -11,11 +11,11 @@ import { logout, useAuth } from "@/lib/auth";
 import { AdminReadyContext } from "@/components/admin/ui";
 
 const NAV = [
-  { href: "/admin", label: "Overview", icon: LayoutGrid, exact: true },
-  { href: "/admin/users", label: "Users", icon: Users },
-  { href: "/admin/bugs", label: "Bug reports", icon: Bug },
-  { href: "/admin/activity", label: "Activity", icon: Activity },
-  { href: "/admin/ai", label: "AI & voice", icon: Sparkles },
+  { href: "/admin", label: "Преглед", icon: LayoutGrid, exact: true },
+  { href: "/admin/users", label: "Потребители", icon: Users },
+  { href: "/admin/bugs", label: "Сигнали", icon: Bug },
+  { href: "/admin/activity", label: "Активност", icon: Activity },
+  { href: "/admin/ai", label: "AI и глас", icon: Sparkles },
 ] as const;
 
 /** Admin console shell. Only admins see the content; the API enforces it too. */
@@ -36,14 +36,14 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         <div className="flex items-center justify-between lg:block">
           <Link href="/admin" className="flex items-center gap-2">
             <Wordmark size="sm" />
-            <span className="rounded-full bg-ink px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-paper">Admin</span>
+            <span className="rounded-full bg-ink px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider text-paper">Админ</span>
           </Link>
           <Link href="/today" className="flex items-center gap-1.5 text-[13px] font-semibold text-ink-2 lg:mt-6">
-            <ArrowLeft className="size-4" /> Back to app
+            <ArrowLeft className="size-4" /> Към приложението
           </Link>
         </div>
         {isAdmin && (
-          <nav aria-label="Admin" className="rail -mx-5 flex gap-1 overflow-x-auto px-5 lg:mx-0 lg:mt-4 lg:flex-col lg:px-0">
+          <nav aria-label="Админ навигация" className="rail -mx-5 flex gap-1 overflow-x-auto px-5 lg:mx-0 lg:mt-4 lg:flex-col lg:px-0">
             {NAV.map((n) => {
               const active = "exact" in n ? path === n.href : path.startsWith(n.href);
               const Icon = n.icon;
@@ -65,8 +65,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
               <p className="truncate text-ink-3">{user.email}</p>
             </div>
             <button
-              aria-label="Sign out"
-              title="Sign out"
+              aria-label="Изход"
+              title="Изход"
               onClick={async () => {
                 await logout();
                 router.replace("/login");
@@ -80,17 +80,17 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       </aside>
       <main className="min-w-0 flex-1 px-5 pb-16 pt-6 lg:px-10 lg:pt-10">
         {status === "loading" ? (
-          <p className="text-ink-3">Loading…</p>
+          <p className="text-ink-3">Зареждане…</p>
         ) : status === "offline" ? (
-          <p className="text-ink-2">The BeeReady server isn&apos;t reachable. Start the backend (see server/README.md) and refresh.</p>
+          <p className="text-ink-2">Сървърът на BeeReady не е достъпен. Стартирай бекенда (виж server/README.md) и презареди.</p>
         ) : !isAdmin ? (
           status === "authed" && (
             <div className="flex flex-col items-center py-20 text-center">
               <BeeMascot state="concern" size={120} />
-              <h1 className="display mt-4 text-[32px]">Admins only</h1>
-              <p className="mt-2 text-ink-2">This account doesn&apos;t have access to the admin console.</p>
+              <h1 className="display mt-4 text-[32px]">Само за админи</h1>
+              <p className="mt-2 text-ink-2">Този акаунт няма достъп до админ конзолата.</p>
               <Link href="/today" className="btn-honey mt-6 inline-flex h-11 items-center rounded-full px-5 font-semibold">
-                Back to BeeReady
+                Обратно към BeeReady
               </Link>
             </div>
           )

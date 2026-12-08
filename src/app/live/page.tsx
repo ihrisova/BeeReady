@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion } from "motion/react";
-import { ArrowLeft, Mic, X } from "lucide-react";
+import { ArrowLeft, Camera, Mic, X } from "lucide-react";
 import { usePip } from "@/components/assistant/PipProvider";
 import { PipButton } from "@/components/assistant/VoiceControl";
 import { BeeMascot } from "@/components/mascot/BeeMascot";
@@ -19,13 +19,16 @@ import { useRequireAuth } from "@/components/shell/useRequireAuth";
 import { StepIdeas } from "@/components/inspiration/Ideas";
 import { useApp, useNow } from "@/lib/store";
 import { clockParts, MIN, relativeDay } from "@/lib/time";
-import type { RiskLevel, ScheduleChange } from "@/lib/types";
+import type { ActivityKind, RiskLevel, ScheduleChange } from "@/lib/types";
+import { g } from "@/lib/i18n";
 
 const STALE_AFTER = 3 * 60 * MIN;
+/** Steps where Bibi offers to look at the result. */
+const LOOK_STEPS: Partial<Record<ActivityKind, string>> = { outfit: "тоалета ти", hair: "косата ти", makeup: "грима ти", nails: "ноктите ти" };
 
 export default function LiveRoutine() {
   useRequireAuth();
-  const { hydrated, session, chat } = useApp();
+  const { hydrated, session, chat, profile } = useApp();
   const now = useNow();
   const router = useRouter();
   const pip = usePip();
@@ -98,22 +101,23 @@ export default function LiveRoutine() {
   useEffect(() => {
     if (!session || done || stale) return;
     if (lastActive.current && active && lastActive.current !== active.id) {
-      announce(`Next: ${active.label.toLowerCase()}, ${active.minutes} minutes.`);
+      const look = LOOK_STEPS[active.kind];
+      announce(`Следва: ${active.label.toLowerCase()}, ${active.minutes} минути.${look ? ` Покажи ми ${look}, когато си ${g(profile?.gender, "готова", "готов")}.` : ""}`);
     }
     lastActive.current = active?.id ?? null;
-  }, [active?.id, active, session, done, stale, announce]);
+  }, [active?.id, active, session, done, stale, announce, profile?.gender]);
 
   useEffect(() => {
     if (!active || !p || done || stale) return;
     if (p.currentOverMs > 0 && !warned.current.has(active.id)) {
       warned.current.add(active.id);
-      announce(`That's your time for ${active.label.toLowerCase()}. Wrap up when you can.`, "concern");
+      announce(`Времето за ${active.label.toLowerCase()} изтече. Приключи, когато можеш.`, "concern");
     }
   }, [active, p, done, stale, announce]);
 
   useEffect(() => {
     if (done) {
-      const line = p && p.slackMinutes >= 0 ? `You're ready — ${Math.round(Math.max(0, (session!.leaveAt - (session!.completedAt ?? now)) / MIN))} minutes to spare.` : "You're ready. Go, go, go!";
+      const line = p && p.slackMinutes >= 0 ? `${g(profile?.gender, "Готова", "Готов")} си — остават ${Math.round(Math.max(0, (session!.leaveAt - (session!.completedAt ?? now)) / MIN))} минути резерва.` : `${g(profile?.gender, "Готова", "Готов")} си. Хайде, тръгвай!`;
       // The overlay already shows this, so speak it without a caption.
       void say(line, "success");
     }
@@ -138,13 +142,13 @@ export default function LiveRoutine() {
   const onDone = () => completeStep();
   const onMore = () => {
     if (!active) return;
-    let next = resizeActivity(session, active.id, active.minutes + 5, Date.now(), `You asked for 5 more minutes on ${active.label.toLowerCase()}.`);
-    const r = rebalance(next, Date.now(), `To make room, I trimmed later steps.`);
+    let next = resizeActivity(session, active.id, active.minutes + 5, Date.now(), `Поиска още 5 минути за ${active.label.toLowerCase()}.`);
+    const r = rebalance(next, Date.now(), `За да има място, съкратих следващите стъпки.`);
     if (r) {
       const own = next.changes[next.changes.length - 1];
       r.change.deltas = [...own.deltas, ...r.change.deltas];
-      r.change.summary = `${active.label} +5 min`;
-      r.change.reason = `I trimmed ${r.change.deltas.length - 1 === 1 ? r.change.deltas[1].label.toLowerCase() : "later steps"} so you still leave on time.`;
+      r.change.summary = `${active.label} +5 мин`;
+      r.change.reason = `Съкратих ${r.change.deltas.length - 1 === 1 ? r.change.deltas[1].label.toLowerCase() : "следващите стъпки"}, за да излезеш навреме.`;
       next = { ...r.session, changes: [...next.changes.slice(0, -1), r.change] };
     }
     updateSession(next);
@@ -155,15 +159,15 @@ export default function LiveRoutine() {
     <div className="relative mx-auto flex min-h-dvh max-w-[1320px] flex-col px-5 pb-8 pt-4 sm:px-8 lg:px-12">
       {/* Top bar */}
       <header className="flex items-center gap-3">
-        <Link href="/today" aria-label="Back to Today" className="surface-1 flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-paper-2">
+        <Link href="/today" aria-label="Обратно към Днес" className="surface-1 flex size-11 shrink-0 items-center justify-center rounded-full hover:bg-paper-2">
           <ArrowLeft className="size-5" />
         </Link>
         <div className="min-w-0 flex-1">
-          <p className="eyebrow">Getting ready for</p>
+          <p className="eyebrow">Приготвяш се за</p>
           <p className="truncate font-display text-[20px] font-bold leading-tight tracking-[-0.02em]">{session.title}</p>
         </div>
         <StatusPill level={p.risk} slackMinutes={p.slackMinutes} />
-        <IconButton label="End routine" variant="ghost" onClick={() => setConfirmEnd(true)}>
+        <IconButton label="Край на рутината" variant="ghost" onClick={() => setConfirmEnd(true)}>
           <X className="size-5" />
         </IconButton>
       </header>
@@ -190,7 +194,7 @@ export default function LiveRoutine() {
                     <span className="block text-[15px] font-semibold">{ribbon.summary}</span>
                     <span className="block truncate text-[13px] text-ink-2">{ribbon.reason}</span>
                   </span>
-                  <span className="text-[12px] font-semibold text-ink-3">Details</span>
+                  <span className="text-[12px] font-semibold text-ink-3">Детайли</span>
                 </span>
               )}
             </motion.button>
@@ -203,21 +207,21 @@ export default function LiveRoutine() {
         <section className="mx-auto w-full max-w-[min(86vw,52vh,520px)] lg:sticky lg:top-8 lg:max-w-[min(40vw,74vh,580px)]">
           <CircularSchedule session={session} now={now} highlight={highlight}>
             <div className="flex w-[64%] flex-col items-center text-center">
-              <p className={`text-[3.4cqw] font-bold uppercase tracking-[0.14em] ${minutesLate > 0 ? "text-clay-ink" : "text-ink-3"}`}>{minutesLate > 0 ? "Time to leave" : "Leave in"}</p>
+              <p className={`text-[3.4cqw] font-bold uppercase tracking-[0.14em] ${minutesLate > 0 ? "text-clay-ink" : "text-ink-3"}`}>{minutesLate > 0 ? "Време е да тръгваш" : "Тръгваш след"}</p>
               {minutesLate > 0 ? (
                 <p className="mt-[1.5cqw] font-display text-[13cqw] font-bold leading-none tracking-[-0.04em] text-clay-ink">
-                  {minutesLate >= 60 ? `${Math.floor(minutesLate / 60)}h ${minutesLate % 60}m` : `${minutesLate} min`}
-                  <span className="mt-[1cqw] block text-[3.6cqw] font-semibold tracking-normal">past your leave time</span>
+                  {minutesLate >= 60 ? `${Math.floor(minutesLate / 60)} ч ${minutesLate % 60} мин` : `${minutesLate} мин`}
+                  <span className="mt-[1cqw] block text-[3.6cqw] font-semibold tracking-normal">след часа за тръгване</span>
                 </p>
               ) : (
                 <CountdownTimer ms={leaveIn} className={`mt-[1cqw] font-display font-bold leading-none tracking-[-0.03em] ${leaveIn >= 3600_000 ? "text-[12.5cqw]" : "text-[15cqw]"}`} />
               )}
               <div className="mt-[3cqw] flex items-center gap-[2cqw] text-[3.4cqw]">
                 <span className="rounded-full bg-paper-2 px-[2.4cqw] py-[0.8cqw] text-ink-2">
-                  Ready <b className="tabular font-semibold text-ink">{finish.time}{finish.period}</b>
+                  Готовност <b className="tabular font-semibold text-ink">{finish.time}{finish.period}</b>
                 </span>
                 <span className="rounded-full bg-paper-2 px-[2.4cqw] py-[0.8cqw] text-ink-2">
-                  Leave <b className="tabular font-semibold text-ink">{leave.time}{leave.period}</b>
+                  Тръгване <b className="tabular font-semibold text-ink">{leave.time}{leave.period}</b>
                 </span>
               </div>
               <div className="mt-[3cqw] flex w-[70%] items-center gap-[2cqw]">
@@ -231,10 +235,10 @@ export default function LiveRoutine() {
           {/* Desktop: Pip lives under the dial — tap or hold to talk */}
           <div className="mt-6 hidden flex-col items-center gap-1.5 lg:flex">
             <div className="surface-2 rounded-full p-1.5">
-              <PipButton size={96} label="Talk to Pip about this routine — tap, or hold to talk" />
+              <PipButton size={96} label="Говори с Биби за тази рутина — натисни или задръж" />
             </div>
             <span className="eyebrow flex items-center gap-1">
-              <Mic className="size-3" /> {pip.listening ? "Listening" : "Tap or hold to talk"}
+              <Mic className="size-3" /> {pip.listening ? "Слуша" : "Натисни или задръж, за да говориш"}
             </span>
           </div>
         </section>
@@ -244,9 +248,18 @@ export default function LiveRoutine() {
           {active ? (
             <div className="surface-2 rounded-[28px] p-5 sm:p-7">
               <ActivityCompletionControl activity={active} now={now} next={upcoming[0]} onDone={onDone} onMore={onMore} onSkip={onSkip} />
+              {LOOK_STEPS[active.kind] && (
+                <button
+                  type="button"
+                  onClick={() => pip.openCamera({ purpose: "look", asked: LOOK_STEPS[active.kind] })}
+                  className="mt-4 inline-flex h-11 items-center gap-2 rounded-full bg-honey-soft px-4 text-[14.5px] font-semibold text-amber-ink transition hover:bg-honey hover:text-on-honey"
+                >
+                  <Camera className="size-4.5" /> Покажи на Биби
+                </button>
+              )}
             </div>
           ) : (
-            !done && <p className="display text-[40px]">Almost there…</p>
+            !done && <p className="display text-[40px]">Почти готово…</p>
           )}
 
           {active && (
@@ -259,7 +272,7 @@ export default function LiveRoutine() {
           )}
 
           <div className="surface-1 rounded-[24px] p-5">
-            <p className="eyebrow mb-1">Up next</p>
+            <p className="eyebrow mb-1">Следват</p>
             <UpNext items={upcoming} startFrom={nextStart} leaveAt={session.leaveAt} />
           </div>
         </section>
@@ -286,13 +299,13 @@ export default function LiveRoutine() {
       <div className="fixed inset-x-0 bottom-0 z-30 px-3 pb-[max(12px,env(safe-area-inset-bottom))] lg:hidden">
         <div className="surface-2 flex items-center gap-2 rounded-full p-1.5">
           <div className="-my-2 mr-1 flex w-[70px] shrink-0 justify-center">
-            <PipButton size={64} label="Talk to Pip about this routine — tap, or hold to talk" />
+            <PipButton size={64} label="Говори с Биби за тази рутина — натисни или задръж" />
           </div>
           <div className="min-w-0 flex-1">
             {active ? (
               <CompletionButtons activity={active} next={upcoming[0]} onDone={onDone} onMore={onMore} onSkip={onSkip} compact />
             ) : (
-              <p className="px-3 text-[15px] font-medium text-ink-2">{pip.listening ? "Listening…" : "Tap Pip to talk"}</p>
+              <p className="px-3 text-[15px] font-medium text-ink-2">{pip.listening ? "Слушам…" : "Натисни Биби, за да говориш"}</p>
             )}
           </div>
         </div>
@@ -300,9 +313,9 @@ export default function LiveRoutine() {
 
       <ConfirmDialog
         open={confirmEnd}
-        title="End this routine?"
-        body="It won't be saved to your history, and Pip won't learn from it."
-        confirmLabel="End routine"
+        title="Да приключим ли рутината?"
+        body="Няма да се запази в историята и Биби няма да се учи от нея."
+        confirmLabel="Приключи рутината"
         onCancel={() => setConfirmEnd(false)}
         onConfirm={() => {
           leaving.current = true;
@@ -320,10 +333,10 @@ export default function LiveRoutine() {
               <div className="flex justify-center">
                 <BeeMascot state="sleeping" size={140} />
               </div>
-              <h2 className="display text-[32px] leading-tight">This routine is from earlier</h2>
+              <h2 className="display text-[32px] leading-tight">Тази рутина е от по-рано</h2>
               <p className="mt-2 text-[15.5px] text-ink-2">
-                You were getting ready for {session.title.toLowerCase()}, leaving {relativeDay(session.leaveAt, now).toLowerCase()} at {leave.time}
-                {leave.period}. Want to keep what you did, or let it go?
+                Приготвяше се за {session.title.toLowerCase()}, с тръгване {relativeDay(session.leaveAt, now).toLowerCase()} в {leave.time}
+                {leave.period}. Искаш ли да запазиш направеното, или да го оставим?
               </p>
               <div className="mt-6 flex flex-col gap-2">
                 <Button
@@ -335,7 +348,7 @@ export default function LiveRoutine() {
                     router.push("/history");
                   }}
                 >
-                  Save to history
+                  Запази в историята
                 </Button>
                 <Button
                   variant="ghost"
@@ -345,7 +358,7 @@ export default function LiveRoutine() {
                     router.push("/today");
                   }}
                 >
-                  Discard it
+                  Откажи
                 </Button>
               </div>
             </motion.div>
@@ -361,11 +374,11 @@ export default function LiveRoutine() {
               <div className="flex justify-center">
                 <BeeMascot state="success" size={170} />
               </div>
-              <h2 className="display text-[44px] leading-none">You&apos;re ready.</h2>
+              <h2 className="display text-[44px] leading-none">{g(profile?.gender, "Готова", "Готов")} си.</h2>
               <p className="mt-3 text-[17px] text-ink-2">
                 {session.completedAt && session.completedAt <= session.leaveAt
-                  ? `${Math.round((session.leaveAt - session.completedAt) / MIN)} minutes to spare. Go enjoy ${session.title.toLowerCase()}.`
-                  : "Out you go — I'll learn from today so tomorrow's plan fits better."}
+                  ? `Остават ${Math.round((session.leaveAt - session.completedAt) / MIN)} минути резерва. Приятно прекарване!`
+                  : "Хайде, тръгвай — ще се поуча от днес, за да е утрешният план по-точен."}
               </p>
               <Button
                 variant="honey"
@@ -377,7 +390,7 @@ export default function LiveRoutine() {
                   router.push("/history");
                 }}
               >
-                Save & see how it went
+                Запази и виж как мина
               </Button>
             </motion.div>
           </motion.div>
@@ -388,9 +401,9 @@ export default function LiveRoutine() {
 }
 
 const STATUS: Record<RiskLevel, { label: string; cls: string }> = {
-  calm: { label: "On track", cls: "bg-sage/35 text-sage-ink" },
-  tight: { label: "Tight", cls: "bg-honey-soft text-amber-ink" },
-  late: { label: "Running late", cls: "bg-clay/30 text-clay-ink" },
+  calm: { label: "В график", cls: "bg-sage/35 text-sage-ink" },
+  tight: { label: "На косъм", cls: "bg-honey-soft text-amber-ink" },
+  late: { label: "Закъсняваш", cls: "bg-clay/30 text-clay-ink" },
 };
 
 /** One calm status pill in the header (replaces the duplicated gauges). */

@@ -4,7 +4,7 @@ import { useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { CalendarCheck2, CalendarHeart, Camera, Check, ChevronLeft, ChevronRight, Play, Plus, Sparkles } from "lucide-react";
-import { ImportPhotoButton } from "@/components/assistant/ImportPhoto";
+import { PhotoButton } from "@/components/assistant/ImportPhoto";
 import { BeeMascot } from "@/components/mascot/BeeMascot";
 import { BlockEditor, type EditorTarget } from "@/components/calendar/BlockEditor";
 import { KIND_ICON } from "@/components/calendar/kindIcons";
@@ -12,9 +12,10 @@ import { HeaderOrnament, Marker } from "@/components/theme/Ornaments";
 import { addCalendarItems, beginEvent, removeSampleCalendar, toggleCalendarDone } from "@/lib/actions";
 import { addDays, blocksOn, dateKey, fmtHM, keyToMs, sampleWeek, tintVars, weekStart, type DayBlock } from "@/lib/calendar";
 import { useApp, useNow } from "@/lib/store";
-import { MIN } from "@/lib/time";
+import { fmtDuration, MIN } from "@/lib/time";
 
 type View = "day" | "week" | "month";
+const VIEW_LABEL: Record<View, string> = { day: "Ден", week: "Седмица", month: "Месец" };
 
 export default function CalendarPage() {
   const { profile, calendar, events, routines } = useApp();
@@ -42,10 +43,10 @@ export default function CalendarPage() {
 
   const heading =
     view === "month"
-      ? new Date(keyToMs(key)).toLocaleDateString([], { month: "long", year: "numeric" })
+      ? new Date(keyToMs(key)).toLocaleDateString("bg-BG", { month: "long", year: "numeric" })
       : view === "week"
         ? weekLabel(key)
-        : new Date(keyToMs(key)).toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
+        : new Date(keyToMs(key)).toLocaleDateString("bg-BG", { weekday: "long", month: "long", day: "numeric" });
 
   const startEvent = (id: string) => {
     beginEvent(id);
@@ -62,43 +63,43 @@ export default function CalendarPage() {
           <CalendarHeart className="size-8" strokeWidth={1.6} />
         </span>
         <div className="min-w-0 flex-1">
-          <h1 className="display text-[34px] leading-none sm:text-[48px]">Calendar</h1>
+          <h1 className="display truncate text-[32px] leading-tight sm:text-[44px]">Календар</h1>
           <p className="mt-1.5 text-[16px] text-ink-2">{heading}</p>
         </div>
         <button
           onClick={() => setCursor(null)}
           disabled={key === today && view === "day"}
-          aria-label="Go to today"
+          aria-label="Към днес"
           className="card-soft inline-flex h-11 shrink-0 items-center gap-2 px-3.5 text-[15px] font-medium text-ink shadow-1 transition disabled:opacity-70 sm:px-4 [--r:999px]"
         >
-          <CalendarCheck2 className="size-4.5 text-amber-ink" /> <span className="hidden min-[400px]:inline">Today</span>
+          <CalendarCheck2 className="size-4.5 text-amber-ink" /> <span className="hidden min-[400px]:inline">Днес</span>
         </button>
       </header>
 
       {/* View switch */}
-      <div role="tablist" aria-label="Calendar view" className="relative z-[1] mx-auto mt-6 flex max-w-[420px] rounded-full bg-card p-1 shadow-1 ring-1 ring-line-strong">
+      <div role="tablist" aria-label="Изглед на календара" className="relative z-[1] mx-auto mt-6 flex max-w-[420px] rounded-full bg-card p-1 shadow-1 ring-1 ring-line-strong">
         {(["day", "week", "month"] as View[]).map((v) => (
           <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)} className="relative h-10 flex-1 rounded-full text-[15px] font-semibold capitalize">
             {view === v && <motion.span layoutId="cal-view" className="absolute inset-0 rounded-full bg-(--btn-bg) shadow-1" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
-            <span className={`relative ${view === v ? "text-(--btn-ink)" : "text-ink-2"}`}>{v}</span>
+            <span className={`relative ${view === v ? "text-(--btn-ink)" : "text-ink-2"}`}>{VIEW_LABEL[v]}</span>
           </button>
         ))}
       </div>
 
       {/* Toolbar */}
       <div className="relative z-[1] mt-5 flex items-center gap-2">
-        <button onClick={() => step(-1)} aria-label={`Previous ${view}`} className="flex size-10 items-center justify-center rounded-full text-ink-2 ring-1 ring-inset ring-line-strong hover:bg-ink/[0.04]">
+        <button onClick={() => step(-1)} aria-label={view === "day" ? "Предишен ден" : view === "week" ? "Предишна седмица" : "Предишен месец"} className="flex size-10 items-center justify-center rounded-full text-ink-2 ring-1 ring-inset ring-line-strong hover:bg-ink/[0.04]">
           <ChevronLeft className="size-5" />
         </button>
-        <button onClick={() => step(1)} aria-label={`Next ${view}`} className="flex size-10 items-center justify-center rounded-full text-ink-2 ring-1 ring-inset ring-line-strong hover:bg-ink/[0.04]">
+        <button onClick={() => step(1)} aria-label={view === "day" ? "Следващ ден" : view === "week" ? "Следваща седмица" : "Следващ месец"} className="flex size-10 items-center justify-center rounded-full text-ink-2 ring-1 ring-inset ring-line-strong hover:bg-ink/[0.04]">
           <ChevronRight className="size-5" />
         </button>
         <span className="flex-1" />
-        <ImportPhotoButton className="inline-flex h-10 items-center gap-2 rounded-full px-4 text-[14px] font-semibold text-ink ring-1 ring-inset ring-line-strong transition hover:bg-ink/[0.04]" label="Import a schedule from a photo">
-          <Camera className="size-4" /> <span className="hidden sm:inline">From photo</span>
-        </ImportPhotoButton>
+        <PhotoButton request={{ purpose: "schedule" }} className="inline-flex h-10 items-center gap-2 rounded-full px-4 text-[14px] font-semibold text-ink ring-1 ring-inset ring-line-strong transition hover:bg-ink/[0.04]" label="Добави график от снимка">
+          <Camera className="size-4" /> <span className="hidden sm:inline">От снимка</span>
+        </PhotoButton>
         <button onClick={() => setEditing({ mode: "new", date: key })} className="btn-honey inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold">
-          <Plus className="size-4" /> Add
+          <Plus className="size-4" /> Добави
         </button>
       </div>
 
@@ -134,6 +135,7 @@ export default function CalendarPage() {
                   setCursor(k);
                   setView("day");
                 }}
+                onEdit={(item) => setEditing({ mode: "edit", item })}
               />
             )}
             {view === "month" && (
@@ -153,9 +155,9 @@ export default function CalendarPage() {
 
       {hasSample && (
         <p className="relative z-[1] mt-8 pr-16 text-center text-[13.5px] text-ink-3 lg:pr-0">
-          Showing a sample week.{" "}
+          Показва се примерна седмица.{" "}
           <button onClick={removeSampleCalendar} className="font-semibold text-ink underline decoration-honey decoration-2 underline-offset-4">
-            Clear sample blocks
+            Изчисти примерните блокове
           </button>
         </p>
       )}
@@ -168,9 +170,10 @@ export default function CalendarPage() {
 function weekLabel(key: string) {
   const s = weekStart(key);
   const e = addDays(s, 6);
-  const f = (k: string, withMonth: boolean) => new Date(keyToMs(k)).toLocaleDateString([], withMonth ? { month: "short", day: "numeric" } : { day: "numeric" });
-  const sameMonth = s.slice(0, 7) === e.slice(0, 7);
-  return `${f(s, true)} – ${f(e, !sameMonth)}`;
+  const month = (k: string) => new Date(keyToMs(k)).toLocaleDateString("bg-BG", { month: "long" });
+  const day = (k: string) => Number(k.slice(8));
+  // "7 – 13 декември", or "29 декември – 4 януари" across months.
+  return s.slice(0, 7) === e.slice(0, 7) ? `${day(s)} – ${day(e)} ${month(e)}` : `${day(s)} ${month(s)} – ${day(e)} ${month(e)}`;
 }
 
 /* ---------------- Day ---------------- */
@@ -194,10 +197,10 @@ function DayView({
     return (
       <div className="card-soft flex flex-col items-center p-8 text-center [--r:28px]">
         <BeeMascot state="sleeping" size={84} />
-        <p className="display mt-2 text-[22px]">Nothing planned</p>
-        <p className="mt-1 text-[14.5px] text-ink-2">A free day. Add something, or ask Pip to plan it.</p>
+        <p className="display mt-2 text-[22px]">Нищо не е планирано</p>
+        <p className="mt-1 text-[14.5px] text-ink-2">Свободен ден. Добави нещо или помоли Биби да го планира.</p>
         <button onClick={onAdd} className="btn-honey mt-4 inline-flex h-11 items-center gap-2 rounded-full px-5 text-[14.5px] font-semibold">
-          <Plus className="size-4" /> Add a block
+          <Plus className="size-4" /> Добави блок
         </button>
       </div>
     );
@@ -246,14 +249,14 @@ function BlockCard({
   const kind = block.type === "item" ? block.item.kind : block.type === "prep" ? "routine" : "social";
   const Icon = KIND_ICON[kind];
   const mins = Math.round((block.end - block.start) / MIN);
-  const dur = mins >= 60 ? `${Math.floor(mins / 60)} h${mins % 60 ? ` ${mins % 60} min` : ""}` : `${mins} min`;
-  const title = block.type === "item" ? block.item.title : block.type === "prep" ? `Get ready for ${block.event.title.replace(/^get ready for /i, "")}` : block.event.title;
+  const dur = fmtDuration(mins);
+  const title = block.type === "item" ? block.item.title : block.type === "prep" ? `Подготовка за ${block.event.title.replace(/^(get ready for|подготовка за) /i, "")}` : block.event.title;
   const sub =
     block.type === "item"
       ? [block.item.location, `${fmtHM(block.start)}–${fmtHM(block.end)}`, dur].filter(Boolean).join(" · ")
       : block.type === "prep"
         ? `${block.steps.join(" · ")} · ${dur}`
-        : "Fixed event";
+        : "Фиксирано събитие";
   const style = tintVars(block.type === "prep" ? "prep" : kind) as CSSProperties;
 
   const body = (
@@ -262,7 +265,7 @@ function BlockCard({
         <Icon className="size-[22px]" strokeWidth={1.6} />
       </span>
       <span className="min-w-0 flex-1 text-left">
-        <span className="display block truncate text-[18px] leading-tight">{title}</span>
+        <span className="display line-clamp-2 text-[17px] leading-tight">{title}</span>
         <span className="tabular block truncate text-[13.5px] text-ink-2">{sub}</span>
       </span>
     </>
@@ -271,7 +274,7 @@ function BlockCard({
   return (
     <div style={style} className={`tint-card flex min-w-0 flex-1 items-center gap-3 py-2.5 pl-3 pr-2.5 transition ${past ? "opacity-60" : ""} ${current ? "shadow-2" : "shadow-1"}`}>
       {block.type === "item" ? (
-        <button onClick={() => onEdit(block.item)} className="flex min-w-0 flex-1 items-center gap-3" aria-label={`Edit ${title}`}>
+        <button onClick={() => onEdit(block.item)} className="flex min-w-0 flex-1 items-center gap-3" aria-label={`Редактирай ${title}`}>
           {body}
         </button>
       ) : (
@@ -281,14 +284,14 @@ function BlockCard({
         <button
           onClick={() => toggleCalendarDone(block.item.id, dayKey)}
           aria-pressed={block.done}
-          aria-label={block.done ? `Mark ${title} not done` : `Mark ${title} done`}
+          aria-label={block.done ? `Отбележи ${title} като несвършено` : `Отбележи ${title} като свършено`}
           className={`relative z-[1] flex size-9 shrink-0 items-center justify-center rounded-full transition sm:size-10 ${block.done ? "bg-(--t-ink) text-card" : "text-(--t-ink) ring-1 ring-inset ring-(--t-ink)/40 hover:bg-card/60"}`}
         >
           <Check className="size-5" strokeWidth={2.4} />
         </button>
       )}
       {block.type === "prep" && block.end > now && (
-        <button onClick={() => onStart(block.event.id)} aria-label={`Start getting ready for ${block.event.title}`} className="btn-honey relative z-[1] flex size-10 shrink-0 items-center justify-center rounded-full">
+        <button onClick={() => onStart(block.event.id)} aria-label={`Започни подготовката за ${block.event.title}`} className="btn-honey relative z-[1] flex size-10 shrink-0 items-center justify-center rounded-full">
           <Play className="ml-0.5 size-4.5 fill-current" />
         </button>
       )}
@@ -298,69 +301,133 @@ function BlockCard({
 
 /* ---------------- Week ---------------- */
 
-const HOUR_PX = 46;
+const HOUR_PX = 52;
+/** Room above the first hour line so its label isn't clipped. */
+const GRID_TOP = 10;
 
-function WeekView({ start, today, now, getBlocks, onPick }: { start: string; today: string; now: number; getBlocks: (k: string) => DayBlock[]; onPick: (k: string) => void }) {
+/** Minutes since local midnight (DST-safe, unlike subtracting midnight's epoch). */
+const minutesOfDay = (ms: number) => {
+  const d = new Date(ms);
+  return d.getHours() * 60 + d.getMinutes();
+};
+
+/**
+ * Side-by-side layout for overlapping blocks (like any calendar app): blocks that overlap in time
+ * share the width of the day column instead of being drawn on top of each other.
+ */
+function layoutDay(blocks: DayBlock[]): { b: DayBlock; col: number; cols: number }[] {
+  const sorted = [...blocks].sort((x, y) => x.start - y.start || y.end - x.end);
+  const out: { b: DayBlock; col: number; cols: number }[] = [];
+  let group: { b: DayBlock; col: number; cols: number }[] = [];
+  let groupEnd = -Infinity;
+  const flush = () => {
+    const cols = Math.max(1, ...group.map((g) => g.col + 1));
+    group.forEach((g) => out.push({ ...g, cols }));
+    group = [];
+  };
+  for (const b of sorted) {
+    if (b.start >= groupEnd) {
+      flush();
+      groupEnd = -Infinity;
+    }
+    const taken = new Set(group.filter((g) => g.b.end > b.start).map((g) => g.col));
+    let col = 0;
+    while (taken.has(col)) col++;
+    group.push({ b, col, cols: 1 });
+    groupEnd = Math.max(groupEnd, b.end);
+  }
+  flush();
+  return out;
+}
+
+function WeekView({
+  start,
+  today,
+  now,
+  getBlocks,
+  onPick,
+  onEdit,
+}: {
+  start: string;
+  today: string;
+  now: number;
+  getBlocks: (k: string) => DayBlock[];
+  onPick: (k: string) => void;
+  onEdit: (item: Extract<DayBlock, { type: "item" }>["item"]) => void;
+}) {
   const days = Array.from({ length: 7 }, (_, i) => addDays(start, i));
-  const perDay = days.map((k) => ({ k, blocks: getBlocks(k) }));
-  const all = perDay.flatMap((d) => d.blocks.map((b) => ({ s: new Date(b.start).getHours(), e: new Date(b.end - 1).getHours() + 1 })));
+  const perDay = days.map((k) => ({ k, blocks: getBlocks(k).filter((b) => b.type !== "event") }));
+  const all = perDay.flatMap((d) => d.blocks.map((b) => ({ s: new Date(b.start).getHours(), e: Math.ceil(minutesOfDay(b.end - 1) / 60) || 24 })));
   const first = Math.min(7, ...all.map((x) => x.s));
-  const last = Math.max(20, ...all.map((x) => x.e));
-  const hours = Array.from({ length: last - first }, (_, i) => first + i);
-  const nowTop = ((now - keyToMs(today)) / MIN / 60 - first) * HOUR_PX;
+  const last = Math.min(24, Math.max(20, ...all.map((x) => x.e)));
+  const hours = Array.from({ length: last - first + 1 }, (_, i) => first + i);
+  const nowTop = GRID_TOP + (minutesOfDay(now) / 60 - first) * HOUR_PX;
+  const height = GRID_TOP + (last - first) * HOUR_PX + 8;
 
   return (
     <div className="card-soft overflow-hidden p-0 [--r:26px]">
       <div className="rail overflow-x-auto">
-        <div className="min-w-[640px]">
-          <div className="grid grid-cols-[48px_repeat(7,1fr)] border-b border-line">
+        <div className="min-w-[680px]">
+          <div className="grid grid-cols-[52px_repeat(7,1fr)] border-b border-line">
             <span />
             {days.map((k) => {
               const d = new Date(keyToMs(k));
               const isToday = k === today;
               return (
-                <button key={k} onClick={() => onPick(k)} className="flex flex-col items-center gap-0.5 py-3 hover:bg-ink/[0.02]">
-                  <span className="text-[11.5px] font-semibold uppercase tracking-wider text-ink-3">{d.toLocaleDateString([], { weekday: "short" })}</span>
+                <button key={k} onClick={() => onPick(k)} aria-label={`Отвори ${d.toLocaleDateString("bg-BG", { weekday: "long", day: "numeric", month: "long" })}`} className="flex flex-col items-center gap-0.5 py-3 hover:bg-ink/[0.02]">
+                  <span className="text-[11.5px] font-semibold uppercase tracking-wider text-ink-3">{d.toLocaleDateString("bg-BG", { weekday: "short" })}</span>
                   <span className={`tabular flex size-8 items-center justify-center rounded-full text-[15px] font-bold ${isToday ? "bg-(--btn-bg) text-(--btn-ink)" : "text-ink"}`}>{d.getDate()}</span>
                 </button>
               );
             })}
           </div>
-          <div className="relative grid grid-cols-[48px_repeat(7,1fr)]" style={{ height: hours.length * HOUR_PX }}>
+          <div className="relative grid grid-cols-[52px_repeat(7,1fr)]" style={{ height }}>
             <div className="relative">
               {hours.map((h, i) => (
-                <span key={h} className="tabular absolute right-2 -translate-y-1/2 text-[11px] text-ink-3" style={{ top: i * HOUR_PX }}>
-                  {i === 0 ? "" : `${String(h).padStart(2, "0")}:00`}
+                <span key={h} className="tabular absolute right-2 -translate-y-1/2 text-[11px] text-ink-3" style={{ top: GRID_TOP + i * HOUR_PX }}>
+                  {`${String(h % 24).padStart(2, "0")}:00`}
                 </span>
               ))}
             </div>
             {perDay.map(({ k, blocks }) => (
               <div key={k} className={`relative border-l border-line ${k === today ? "bg-honey-soft/25" : ""}`}>
                 {hours.map((h, i) => (
-                  <span key={h} className="absolute inset-x-0 border-t border-line/70" style={{ top: i * HOUR_PX }} />
+                  <span key={h} className="absolute inset-x-0 border-t border-line/70" style={{ top: GRID_TOP + i * HOUR_PX }} />
                 ))}
-                {blocks
-                  .filter((b) => b.type !== "event")
-                  .map((b) => {
-                    const top = ((b.start - keyToMs(k)) / MIN / 60 - first) * HOUR_PX;
-                    const height = Math.max(20, ((b.end - b.start) / MIN / 60) * HOUR_PX - 3);
-                    const kind = b.type === "item" ? b.item.kind : "routine";
-                    const label = b.type === "item" ? b.item.title : `Get ready: ${b.event.title}`;
-                    return (
-                      <button
-                        key={b.id}
-                        onClick={() => onPick(k)}
-                        title={`${label} · ${fmtHM(b.start)}–${fmtHM(b.end)}`}
-                        style={{ top, height, ...(tintVars(b.type === "prep" ? "prep" : kind) as CSSProperties) }}
-                        className={`absolute inset-x-1 overflow-hidden rounded-[10px] border border-(--t-ink)/20 bg-(--t) px-1.5 py-1 text-left ${b.type === "item" && b.done ? "opacity-55" : ""}`}
-                      >
-                        <span className="block truncate text-[11.5px] font-bold leading-tight text-(--t-ink)">{label}</span>
-                        {height > 34 && <span className="tabular block truncate text-[10.5px] text-ink-2">{fmtHM(b.start)}</span>}
-                      </button>
-                    );
-                  })}
-                {k === today && nowTop > 0 && nowTop < hours.length * HOUR_PX && (
-                  <span aria-hidden className="absolute inset-x-0 z-[2] flex items-center" style={{ top: nowTop }}>
+                {layoutDay(blocks).map(({ b, col, cols }) => {
+                  const top = GRID_TOP + (minutesOfDay(b.start) / 60 - first) * HOUR_PX + 1;
+                  const mins = (b.end - b.start) / MIN;
+                  const h = Math.max(22, (mins / 60) * HOUR_PX - 3);
+                  const kind = b.type === "item" ? b.item.kind : "routine";
+                  const label = b.type === "item" ? b.item.title : `Подготовка: ${b.event.title}`;
+                  const tall = h >= 40;
+                  const width = `calc((100% - 6px) / ${cols})`;
+                  return (
+                    <button
+                      key={b.id}
+                      onClick={() => (b.type === "item" ? onEdit(b.item) : onPick(k))}
+                      title={`${label} · ${fmtHM(b.start)}–${fmtHM(b.end)}`}
+                      aria-label={`${label}, ${fmtHM(b.start)} до ${fmtHM(b.end)}${b.type === "item" ? ". Редактирай" : ""}`}
+                      style={{ top, height: h, left: `calc(3px + ${width} * ${col})`, width: `calc(${width} - 2px)`, ...(tintVars(b.type === "prep" ? "prep" : kind) as CSSProperties) }}
+                      className={`absolute overflow-hidden rounded-[10px] border border-(--t-ink)/20 bg-(--t) px-1.5 text-left transition hover:z-[3] hover:shadow-2 focus-visible:z-[3] ${tall ? "py-1" : "flex items-center gap-1 py-0"} ${b.type === "item" && b.done ? "opacity-55" : ""}`}
+                    >
+                      {tall ? (
+                        <>
+                          <span className="line-clamp-2 text-[11.5px] font-bold leading-tight text-(--t-ink)">{label}</span>
+                          <span className="tabular block truncate text-[10.5px] text-ink-2">
+                            {fmtHM(b.start)}–{fmtHM(b.end)}
+                          </span>
+                        </>
+                      ) : (
+                        <span className="truncate text-[11px] font-bold leading-none text-(--t-ink)">
+                          <span className="tabular font-semibold text-ink-2">{fmtHM(b.start)}</span> {label}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+                {k === today && nowTop > GRID_TOP && nowTop < height && (
+                  <span aria-hidden className="pointer-events-none absolute inset-x-0 z-[2] flex items-center" style={{ top: nowTop }}>
                     <span className="size-2 -translate-x-1 rounded-full bg-honey-deep" />
                     <span className="h-[2px] flex-1 bg-honey-deep" />
                   </span>
@@ -383,7 +450,7 @@ function MonthView({ monthKey, today, getBlocks, onPick }: { monthKey: string; t
   const month = d.getMonth();
   const cells = Array.from({ length: 42 }, (_, i) => addDays(gridStart, i));
   const rows = new Date(keyToMs(cells[35])).getMonth() === month ? 6 : 5;
-  const names = Array.from({ length: 7 }, (_, i) => new Date(keyToMs(addDays(gridStart, i))).toLocaleDateString([], { weekday: "narrow" }));
+  const names = Array.from({ length: 7 }, (_, i) => new Date(keyToMs(addDays(gridStart, i))).toLocaleDateString("bg-BG", { weekday: "narrow" }));
 
   return (
     <div className="card-soft p-3 sm:p-5 [--r:26px]">
@@ -403,7 +470,7 @@ function MonthView({ monthKey, today, getBlocks, onPick }: { monthKey: string; t
             <button
               key={k}
               onClick={() => onPick(k)}
-              aria-label={`${new Date(keyToMs(k)).toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" })}, ${blocks.length} planned`}
+              aria-label={`${new Date(keyToMs(k)).toLocaleDateString("bg-BG", { weekday: "long", month: "long", day: "numeric" })}, ${blocks.length} планирани`}
               className={`flex aspect-square flex-col items-center justify-start gap-1 rounded-2xl pt-1.5 transition hover:bg-honey-soft/40 sm:aspect-[1.1] ${inMonth ? "" : "opacity-40"}`}
             >
               <span className={`tabular flex size-7 items-center justify-center rounded-full text-[14px] font-semibold ${isToday ? "bg-(--btn-bg) text-(--btn-ink)" : "text-ink"}`}>{Number(k.slice(8))}</span>
@@ -427,19 +494,19 @@ function EmptyCalendar({ today }: { today: string }) {
   return (
     <div className="card-soft relative z-[1] mt-6 flex flex-col items-center p-7 text-center sm:p-10 [--r:30px]">
       <BeeMascot state="success" size={100} />
-      <h2 className="display mt-2 text-[26px] leading-tight">Let&apos;s fill in your week</h2>
+      <h2 className="display mt-2 text-[26px] leading-tight">Да попълним седмицата ти</h2>
       <p className="mt-2 max-w-[420px] text-[15px] text-ink-2">
-        Snap a photo of your class timetable, work rota or schedule and Pip will read it and add the blocks for you. Or add them one by one.
+        Снимай разписанието си, графика за работа или смените с камерата в приложението и Биби ще го прочете и ще добави блоковете вместо теб. Или ги добави един по един.
       </p>
       <div className="mt-5 flex flex-wrap justify-center gap-2">
-        <ImportPhotoButton className="btn-honey inline-flex h-12 items-center gap-2 rounded-full px-5 text-[15px] font-semibold" label="Upload a schedule photo for Pip">
-          <Camera className="size-4.5" /> Upload a schedule photo
-        </ImportPhotoButton>
+        <PhotoButton request={{ purpose: "schedule" }} className="btn-honey inline-flex h-12 items-center gap-2 rounded-full px-5 text-[15px] font-semibold" label="Качи снимка на график за Биби">
+          <Camera className="size-4.5" /> Снимай графика
+        </PhotoButton>
         <button
           onClick={() => addCalendarItems(sampleWeek(today))}
           className="inline-flex h-12 items-center gap-2 rounded-full px-5 text-[15px] font-semibold text-ink ring-1 ring-inset ring-line-strong transition hover:bg-ink/[0.04]"
         >
-          <Sparkles className="size-4.5" /> Try a sample week
+          <Sparkles className="size-4.5" /> Виж примерна седмица
         </button>
       </div>
     </div>

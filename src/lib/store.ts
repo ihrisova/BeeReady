@@ -1,10 +1,12 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { bgActivityLabel, bgRoutineName } from "./activities";
 import type {
   ActiveSession,
   CalendarItem,
   ChatMessage,
+  ChatThread,
   HistoryEntry,
   Memory,
   PlannedEvent,
@@ -23,6 +25,8 @@ export interface AppState {
   history: HistoryEntry[];
   memories: Memory[];
   chat: ChatMessage[];
+  /** Earlier conversations, newest first. */
+  chatHistory: ChatThread[];
   settings: Settings;
 }
 
@@ -38,8 +42,36 @@ const EMPTY: AppState = {
   history: [],
   memories: [],
   chat: [],
+  chatHistory: [],
   settings: { theme: "light", palette: "blossom", mascot: "auto", voiceReplies: true },
 };
+
+/** English titles from the sample data shipped before the app switched to Bulgarian. */
+const OLD_TITLES: Record<string, string> = {
+  "Work morning": "Работна сутрин", "Dinner with friends": "Вечеря с приятели", "Gym before work": "Фитнес преди работа",
+  "Date night": "Вечер на среща", "Birthday drinks": "Рожден ден", "Morning routine": "Сутрешна рутина",
+  "Travel to university": "Път до университета", Lectures: "Лекции", "Lunch & free time": "Обяд и почивка",
+  "Study session": "Учене", "Study mathematics": "Математика", Gym: "Фитнес", "Free time": "Свободно време",
+  "Brunch with friends": "Брънч с приятели", "Getting ready": "Приготвяне", "Main building": "Ректорат", Library: "Библиотека",
+};
+const bgTitle = (t: string) => OLD_TITLES[t] ?? t;
+
+/** Saved data from before the Bulgarian switch: swap default English labels for Bulgarian ones. */
+function migrate(saved: Partial<AppState>): Partial<AppState> {
+  const acts = <T extends { label: string }>(list: T[] | undefined) => list?.map((a) => ({ ...a, label: bgActivityLabel(a.label) }));
+  const out: Partial<AppState> = {
+    ...saved,
+    profile: saved.profile ? { ...saved.profile, activities: acts(saved.profile.activities) ?? [] } : saved.profile,
+    routines: saved.routines?.map((r) => ({ ...r, name: bgTitle(bgRoutineName(r.name)), activities: acts(r.activities) ?? [] })),
+    events: saved.events?.map((e) => ({ ...e, title: bgTitle(e.title) })),
+    session: saved.session ? { ...saved.session, title: bgTitle(saved.session.title), activities: acts(saved.session.activities) ?? [] } : saved.session,
+    history: saved.history?.map((h) => ({ ...h, title: bgTitle(h.title), activities: acts(h.activities) ?? [] })),
+    calendar: saved.calendar?.map((c) => (c.source === "sample" ? { ...c, title: bgTitle(c.title), location: c.location ? bgTitle(c.location) : c.location } : c)),
+  };
+  // Drop keys missing from older saves so they don't overwrite EMPTY's defaults with undefined.
+  for (const k of Object.keys(out) as (keyof AppState)[]) if (out[k] === undefined) delete out[k];
+  return out;
+}
 
 let state: AppState = EMPTY;
 let loaded = false;
@@ -50,7 +82,7 @@ function load() {
   loaded = true;
   try {
     const raw = window.localStorage.getItem(KEY);
-    const saved = raw ? (JSON.parse(raw) as Partial<AppState>) : {};
+    const saved = migrate(raw ? (JSON.parse(raw) as Partial<AppState>) : {});
     state = { ...EMPTY, ...saved, settings: { ...EMPTY.settings, ...saved.settings }, hydrated: true };
   } catch {
     state = { ...EMPTY, hydrated: true };
@@ -63,7 +95,9 @@ function persist() {
     const { hydrated, ...rest } = state;
     // Keep chat light: only the newest 60 messages, and image thumbnails only on the last 12.
     const chat = rest.chat.slice(-60).map((m, i, all) => (m.images && i < all.length - 12 ? { ...m, images: undefined } : m));
-    window.localStorage.setItem(KEY, JSON.stringify({ ...rest, chat }));
+    // Archived chats keep text and cards, never photos, and at most 30 threads.
+    const chatHistory = rest.chatHistory.slice(0, 30).map((t) => ({ ...t, messages: t.messages.slice(-60).map((m) => (m.images ? { ...m, images: undefined } : m)) }));
+    window.localStorage.setItem(KEY, JSON.stringify({ ...rest, chat, chatHistory }));
   } catch {
     /* storage unavailable (private mode / quota) — keep working in memory */
   }
@@ -99,8 +133,9 @@ function subscribe(l: () => void) {
 }
 
 /** Replace everything except `hydrated` (used when loading a signed-in user's saved state). */
-export function replaceState(saved: Partial<AppState>) {
+export function replaceState(incoming: Partial<AppState>) {
   load();
+  const saved = migrate(incoming);
   state = { ...EMPTY, ...saved, settings: { ...EMPTY.settings, ...saved.settings }, hydrated: true };
   persist();
   listeners.forEach((l) => l());

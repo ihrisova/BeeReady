@@ -43,7 +43,7 @@ function SignupForm() {
       await signup(name.trim(), email.trim(), password);
       router.replace(getState().profile ? "/today" : "/onboarding");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't create your account.");
+      setError(err instanceof Error ? err.message : "Не успях да създам акаунта ти.");
       setBusy(false);
     }
   };
@@ -53,33 +53,33 @@ function SignupForm() {
       mood={error ? "concern" : busy ? "processing" : name ? "speaking" : "idle"}
       title={
         <>
-          Get ready, <span className="italic">calmly.</span>
+          Приготви се <span className="italic">спокойно.</span>
         </>
       }
-      subtitle="Make an account so Pip remembers how long things take you, on every device."
+      subtitle="Създай акаунт, за да помни Биби колко време ти отнемат нещата — на всяко устройство."
       footer={
         <>
-          Already have an account?{" "}
+          Вече имаш акаунт?{" "}
           <Link href={`/login${next ? `?next=${encodeURIComponent(next)}` : ""}`} className="font-semibold text-ink underline decoration-honey decoration-2 underline-offset-4">
-            Sign in
+            Вход
           </Link>
         </>
       }
     >
-      <h2 className="display text-[28px] leading-none">Create your account</h2>
+      <h2 className="display text-[28px] leading-none">Създай своя акаунт</h2>
       <form onSubmit={submit} className="mt-6 space-y-4">
-        <Field id="name" label="Your name" value={name} onChange={setName} autoComplete="name" />
-        <Field id="email" label="Email" type="email" value={email} onChange={setEmail} autoComplete="email" />
+        <Field id="name" label="Твоето име" value={name} onChange={setName} autoComplete="name" />
+        <Field id="email" label="Имейл" type="email" value={email} onChange={setEmail} autoComplete="email" />
         <Field
           id="password"
-          label="Password"
+          label="Парола"
           type="password"
           value={password}
           onChange={setPassword}
           autoComplete="new-password"
           minLength={8}
-          hint="At least 8 characters."
-          error={tooShort ? "A little longer, at least 8 characters." : null}
+          hint="Поне 8 символа."
+          error={tooShort ? "Малко по-дълга — поне 8 символа." : null}
         />
         {error && (
           <p role="alert" className="rounded-2xl bg-clay/20 px-4 py-2.5 text-[14px] text-clay-ink">
@@ -87,7 +87,7 @@ function SignupForm() {
           </p>
         )}
         <Button type="submit" variant="honey" size="lg" className="w-full" disabled={busy || !name.trim() || !email || password.length < 8} trailing={<ArrowRight className="size-4.5" />}>
-          {busy ? "Creating…" : "Create account"}
+          {busy ? "Създаване…" : "Създай акаунт"}
         </Button>
       </form>
     </AuthShell>

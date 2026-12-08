@@ -7,11 +7,12 @@ import { activitiesFor, OCCASIONS } from "@/lib/activities";
 import { useApp, useNow } from "@/lib/store";
 import { MIN } from "@/lib/time";
 import type { ActivityKind, Occasion } from "@/lib/types";
+import { Dropdown } from "@/components/ui/Dropdown";
 
 const TIMES = [
-  { m: 5, label: "5 min" },
-  { m: 15, label: "15 min" },
-  { m: 30, label: "30 min+" },
+  { m: 5, label: "5 мин" },
+  { m: 15, label: "15 мин" },
+  { m: 30, label: "30+ мин" },
 ];
 
 /** Steps where pictures help. Order = how they appear on the page. */
@@ -40,16 +41,16 @@ function InspirationView({ now }: { now: number }) {
 
   return (
     <div className="mx-auto max-w-[1000px]">
-      <p className="eyebrow">Inspiration</p>
+      <p className="eyebrow">Вдъхновение</p>
       <h1 className="display mt-3 text-[44px] leading-[1] sm:text-[60px]">
-        Find the look,
+        Намери визията,
         <br />
-        <span className="italic">keep the time.</span>
+        <span className="italic">спази времето.</span>
       </h1>
       <p className="mt-4 max-w-[34rem] text-[17px] text-ink-2">
         {next && until !== null && until < 24 * 60
-          ? `${next.title} is in ${until > 90 ? `${Math.round(until / 60)} hours` : `${until} minutes`}. Pip picked ideas that fit the time you've got.`
-          : "Pip predicts what to search for from the occasion, your style and the time you've got."}
+          ? `${next.title} е след ${until > 90 ? `${Math.round(until / 60)} часа` : `${until} минути`}. Биби избра идеи, които се побират във времето ти.`
+          : "Биби предлага какво да потърсиш според повода, стила ти и времето, което имаш."}
       </p>
 
       <div className="mt-6">
@@ -58,7 +59,7 @@ function InspirationView({ now }: { now: number }) {
 
       <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3">
         <div className="flex items-center gap-2">
-          <span className="text-[14px] text-ink-3">Time</span>
+          <span className="text-[14px] text-ink-3">Време</span>
           <div className="flex rounded-full border border-line-strong bg-card p-1">
             {TIMES.map((t) => (
               <button key={t.m} onClick={() => setMinutes(t.m)} aria-pressed={minutes === t.m} className={`relative h-9 rounded-full px-3.5 text-[14px] font-medium ${minutes === t.m ? "text-on-honey" : "text-ink-2"}`}>
@@ -68,16 +69,12 @@ function InspirationView({ now }: { now: number }) {
             ))}
           </div>
         </div>
-        <label className="flex items-center gap-2 text-[14px] text-ink-3">
-          For
-          <select value={occasion} onChange={(e) => setOccasion(e.target.value as Occasion)} className="h-11 rounded-full border border-line-strong bg-card px-4 text-[14px] font-medium text-ink focus:outline-none focus:ring-4 focus:ring-honey-soft">
-            {(Object.keys(OCCASIONS) as Occasion[]).map((o) => (
-              <option key={o} value={o}>
-                {OCCASIONS[o].label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Dropdown<Occasion>
+          label="За"
+          value={occasion}
+          onChange={setOccasion}
+          options={(Object.keys(OCCASIONS) as Occasion[]).map((o) => ({ value: o, label: OCCASIONS[o].label }))}
+        />
       </div>
 
       <div className="mt-8 space-y-12">
@@ -92,7 +89,7 @@ function InspirationView({ now }: { now: number }) {
         })}
       </div>
 
-      <p className="mt-14 text-[13px] text-ink-4">Results come from Pinterest&apos;s official API and open on pinterest.com. BeeReady doesn&apos;t access your Pinterest account.</p>
+      <p className="mt-14 text-[13px] text-ink-4">Резултатите идват от официалния API на Pinterest и се отварят в pinterest.com. BeeReady няма достъп до акаунта ти в Pinterest.</p>
     </div>
   );
 }

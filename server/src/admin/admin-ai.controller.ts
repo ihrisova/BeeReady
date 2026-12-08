@@ -13,7 +13,7 @@ import {
 } from './admin-ai.dto';
 import { AdminAiService } from './admin-ai.service';
 
-const DEFAULT_PREVIEW_TEXT = "Hi, I'm Pip. Let's get you ready on time.";
+const DEFAULT_PREVIEW_TEXT = 'Здравей, аз съм Биби. Хайде да се приготвим навреме.';
 
 /** Admin AI / voice configuration. Secret keys are never returned, only whether they are set. */
 @Controller('admin')

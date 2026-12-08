@@ -20,14 +20,14 @@ export default function ActivityPage() {
   return (
     <div>
       <PageHeader
-        title="Activity"
-        subtitle="Everything people did, newest first. Pip chats are logged without their content."
+        title="Активност"
+        subtitle="Всичко, което хората са направили, най-новото първо. Разговорите с Биби се записват без съдържание."
         actions={
           <Select<TypeFilter>
-            label="Show"
+            label="Покажи"
             value={type}
             onChange={setType}
-            options={[["", "Everything"], ...(Object.entries(EVENT_LABEL) as [TypeFilter, string][])]}
+            options={[["", "Всичко"], ...(Object.entries(EVENT_LABEL) as [TypeFilter, string][])]}
           />
         }
       />
@@ -43,23 +43,23 @@ export default function ActivityPage() {
                     {e.user.name}
                   </Link>
                 ) : (
-                  <span className="font-semibold text-ink-3">Deleted user</span>
+                  <span className="font-semibold text-ink-3">Изтрит потребител</span>
                 )}{" "}
                 <span className="text-ink-2">{(EVENT_LABEL[e.type] ?? e.type).toLowerCase()}</span>
                 {metaLine(e) && <span className="text-[12.5px] text-ink-3"> · {metaLine(e)}</span>}
               </span>
-              <time className="shrink-0 text-[12.5px] text-ink-3" dateTime={e.createdAt} title={new Date(e.createdAt).toLocaleString()}>
+              <time className="shrink-0 text-[12.5px] text-ink-3" dateTime={e.createdAt} title={new Date(e.createdAt).toLocaleString("bg-BG")}>
                 {ago(e.createdAt)}
               </time>
             </li>
           ))}
-          {data?.length === 0 && <li className="px-5 py-8 text-center text-ink-3">No activity yet.</li>}
+          {data?.length === 0 && <li className="px-5 py-8 text-center text-ink-3">Още няма активност.</li>}
         </ol>
       </Card>
       {data && data.length >= limit && limit < 500 && (
         <div className="mt-4 flex justify-center">
           <button disabled={loading} onClick={() => setLimit((l) => l + 100)} className="h-10 rounded-full border border-line-strong bg-card px-5 text-[14px] font-semibold">
-            Load more
+            Зареди още
           </button>
         </div>
       )}

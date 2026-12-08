@@ -185,7 +185,7 @@ export class AdminAiService {
       const text = await this.openrouter.chat({
         model,
         maxTokens: 60,
-        messages: [{ role: 'user', content: 'Say hi as Pip in one short sentence.' }],
+        messages: [{ role: 'user', content: 'Say hi as Bibi (Биби), a friendly bee assistant, in one short Bulgarian sentence.' }],
       });
       return { text, ms: Date.now() - started };
     } catch (err) {

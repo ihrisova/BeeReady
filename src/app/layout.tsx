@@ -1,22 +1,24 @@
 import type { Metadata, Viewport } from "next";
-import { Bricolage_Grotesque, Dancing_Script, DM_Sans, Figtree, Playfair_Display } from "next/font/google";
+import { Comfortaa, Dancing_Script, Geologica, Manrope, Nunito, Rubik } from "next/font/google";
 import { PipProvider } from "@/components/assistant/PipProvider";
 import { AdaptiveBackground } from "@/components/shell/AdaptiveBackground";
 import { BugReportProvider } from "@/components/feedback/BugReport";
 import "./globals.css";
 
 // Each theme picks its pairing in globals.css (--font-heading / --font-body).
-// Blossom (default): Playfair Display + DM Sans. Honeycomb: Bricolage + Figtree.
-const playfair = Playfair_Display({ variable: "--font-playfair", subsets: ["latin"] });
-const dmSans = DM_Sans({ variable: "--font-dmsans", subsets: ["latin"] });
-const bricolage = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: ["latin"], axes: ["opsz", "wdth"], preload: false });
-const figtree = Figtree({ variable: "--font-figtree", subsets: ["latin"], preload: false });
-// The BeeReady logo script (brand only, same in every theme).
+// Every face includes Cyrillic, because the app is in Bulgarian.
+// Blossom (default): Comfortaa + Manrope. Honeycomb: Rubik + Nunito. Grove: Geologica + Manrope.
+const comfortaa = Comfortaa({ variable: "--font-comfortaa", subsets: ["latin", "cyrillic"] });
+const manrope = Manrope({ variable: "--font-manrope", subsets: ["latin", "cyrillic"] });
+const rubik = Rubik({ variable: "--font-rubik", subsets: ["latin", "cyrillic"], preload: false });
+const nunito = Nunito({ variable: "--font-nunito", subsets: ["latin", "cyrillic"], preload: false });
+const geologica = Geologica({ variable: "--font-geologica", subsets: ["latin", "cyrillic"], preload: false });
+// The BeeReady logo script (brand only, Latin "BeeReady", same in every theme).
 const script = Dancing_Script({ variable: "--font-script", subsets: ["latin"], weight: ["700"] });
 
 export const metadata: Metadata = {
-  title: "BeeReady — Ready when you are",
-  description: "A voice-first assistant that plans your getting-ready time and keeps you calmly on schedule.",
+  title: "BeeReady — Готова, когато си готова",
+  description: "Гласов асистент, който планира времето ти за приготвяне и те държи спокойно в график.",
 };
 
 export const viewport: Viewport = {
@@ -37,12 +39,12 @@ d.dataset.theme=dark?'dark':'light';d.dataset.palette=/^[a-z-]+$/.test(s.palette
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
-      lang="en"
+      lang="bg"
       data-theme="light"
       data-palette="blossom"
       data-atmosphere="morning"
       suppressHydrationWarning
-      className={`${playfair.variable} ${dmSans.variable} ${bricolage.variable} ${figtree.variable} ${script.variable} h-full antialiased`}
+      className={`${comfortaa.variable} ${manrope.variable} ${rubik.variable} ${nunito.variable} ${geologica.variable} ${script.variable} h-full antialiased`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: preflight }} />

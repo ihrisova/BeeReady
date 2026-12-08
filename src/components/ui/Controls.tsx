@@ -56,14 +56,14 @@ export function MinuteStepper({ value, onChange, min = 1, max = 120, step = 1, l
   const btn = compact ? "size-8" : "size-9";
   return (
     <div className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-ink/[0.05] p-1" role="group" aria-label={`${label} duration`}>
-      <button type="button" aria-label={`Less time for ${label}`} onClick={() => onChange(Math.max(min, value - step))} className={`flex ${btn} items-center justify-center rounded-full text-ink-2 transition hover:bg-paper hover:text-ink`}>
+      <button type="button" aria-label={`По-малко време за ${label}`} onClick={() => onChange(Math.max(min, value - step))} className={`flex ${btn} items-center justify-center rounded-full text-ink-2 transition hover:bg-paper hover:text-ink`}>
         <Minus className="size-4" />
       </button>
       <motion.span key={value} initial={{ y: -6, opacity: 0.4 }} animate={{ y: 0, opacity: 1 }} className={`tabular text-center font-semibold ${compact ? "w-[3.4rem] text-[14px]" : "w-[4.2rem] text-[15px]"}`} aria-live="polite">
         {value}
-        {compact ? "m" : " min"}
+        {compact ? " м" : " мин"}
       </motion.span>
-      <button type="button" aria-label={`More time for ${label}`} onClick={() => onChange(Math.min(max, value + step))} className={`flex ${btn} items-center justify-center rounded-full text-ink-2 transition hover:bg-paper hover:text-ink`}>
+      <button type="button" aria-label={`Повече време за ${label}`} onClick={() => onChange(Math.min(max, value + step))} className={`flex ${btn} items-center justify-center rounded-full text-ink-2 transition hover:bg-paper hover:text-ink`}>
         <Plus className="size-4" />
       </button>
     </div>
@@ -92,7 +92,7 @@ export function Toggle({ checked, onChange, label }: { checked: boolean; onChang
 /** The honeycomb progress — the one place cells line up in a row. */
 export function CellProgress({ total, current }: { total: number; current: number }) {
   return (
-    <div className="flex items-center gap-1" role="progressbar" aria-valuemin={1} aria-valuemax={total} aria-valuenow={current + 1} aria-label="Setup progress">
+    <div className="flex items-center gap-1" role="progressbar" aria-valuemin={1} aria-valuemax={total} aria-valuenow={current + 1} aria-label="Напредък на настройката">
       {Array.from({ length: total }, (_, i) => (
         <svg key={i} width="14" height="16" viewBox="0 0 14 16" aria-hidden>
           <motion.path

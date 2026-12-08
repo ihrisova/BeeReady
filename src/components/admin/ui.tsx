@@ -2,6 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "@/lib/api";
+import { Dropdown } from "@/components/ui/Dropdown";
 
 /* ---------------- Shared admin types (mirror server/src responses) ---------------- */
 
@@ -76,7 +77,7 @@ export function useAdminData<T>(rawPath: string | null) {
         setError(null);
       }
     } catch (e) {
-      if (id === seq.current) setError(e instanceof Error ? e.message : "Failed to load");
+      if (id === seq.current) setError(e instanceof Error ? e.message : "Неуспешно зареждане");
     } finally {
       if (id === seq.current) setLoading(false);
     }
@@ -122,14 +123,14 @@ export function ErrorNote({ message, onRetry }: { message: string; onRetry?: () 
       {message}{" "}
       {onRetry && (
         <button onClick={onRetry} className="font-semibold underline">
-          Retry
+          Опитай пак
         </button>
       )}
     </p>
   );
 }
 
-export const STATUS_LABEL: Record<AdminBug["status"], string> = { open: "Open", in_progress: "In progress", resolved: "Resolved", wont_fix: "Won't fix" };
+export const STATUS_LABEL: Record<AdminBug["status"], string> = { open: "Отворен", in_progress: "В работа", resolved: "Оправен", wont_fix: "Няма да се оправя" };
 export const STATUS_TONE: Record<AdminBug["status"], string> = {
   open: "bg-honey-soft text-amber-ink",
   in_progress: "bg-mist/40 text-mist-ink",
@@ -147,18 +148,7 @@ export function Pill({ className, children }: { className: string; children: Rea
 }
 
 export function Select<T extends string>({ label, value, onChange, options }: { label: string; value: T; onChange: (v: T) => void; options: [T, string][] }) {
-  return (
-    <label className="flex items-center gap-2 text-[13px] text-ink-3">
-      {label}
-      <select value={value} onChange={(e) => onChange(e.target.value as T)} className="h-10 rounded-full border border-line-strong bg-card px-3 text-[14px] font-medium text-ink focus:outline-none focus:ring-4 focus:ring-honey-soft">
-        {options.map(([v, l]) => (
-          <option key={v} value={v}>
-            {l}
-          </option>
-        ))}
-      </select>
-    </label>
-  );
+  return <Dropdown<T> label={label} size="sm" value={value} onChange={onChange} options={options.map(([v, l]) => ({ value: v, label: l }))} />;
 }
 
 export function Pager({ page, pageSize, total, onPage }: { page: number; pageSize: number; total: number; onPage: (p: number) => void }) {
@@ -170,10 +160,10 @@ export function Pager({ page, pageSize, total, onPage }: { page: number; pageSiz
       </span>
       <div className="flex gap-2">
         <button disabled={page <= 1} onClick={() => onPage(page - 1)} className="h-9 rounded-full border border-line-strong bg-card px-3.5 font-semibold text-ink disabled:opacity-40">
-          Previous
+          Предишна
         </button>
         <button disabled={page >= pages} onClick={() => onPage(page + 1)} className="h-9 rounded-full border border-line-strong bg-card px-3.5 font-semibold text-ink disabled:opacity-40">
-          Next
+          Следваща
         </button>
       </div>
     </div>
@@ -181,20 +171,21 @@ export function Pager({ page, pageSize, total, onPage }: { page: number; pageSiz
 }
 
 export function ago(iso: string | null): string {
-  if (!iso) return "never";
+  if (!iso) return "никога";
   const s = (Date.now() - new Date(iso).getTime()) / 1000;
-  if (s < 60) return "just now";
-  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
-  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
-  if (s < 86400 * 30) return `${Math.floor(s / 86400)}d ago`;
-  return new Date(iso).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+  if (s < 60) return "току-що";
+  if (s < 3600) return `преди ${Math.floor(s / 60)} мин`;
+  if (s < 86400) return `преди ${Math.floor(s / 3600)} ч`;
+  if (s < 86400 * 30) return `преди ${Math.floor(s / 86400)} дни`;
+  return new Date(iso).toLocaleDateString("bg-BG", { day: "numeric", month: "short", year: "numeric" });
 }
 
 export const EVENT_LABEL: Record<string, string> = {
-  signup: "Signed up",
-  login: "Signed in",
-  routine_started: "Started a routine",
-  routine_finished: "Finished a routine",
-  bug_reported: "Reported a bug",
-  pip_chat: "Chatted with Pip",
+  signup: "Регистрира се",
+  login: "Влезе",
+  routine_started: "Започна рутина",
+  routine_finished: "Завърши рутина",
+  bug_reported: "Подаде сигнал",
+  pip_chat: "Говори с Биби",
+  pip_photo: "Изпрати снимка на график",
 };

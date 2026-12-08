@@ -33,38 +33,38 @@ export default function History() {
   if (!history.length) {
     return (
       <div className="mx-auto max-w-[760px] pt-10">
-        <h1 className="display text-[48px] leading-none">Your story starts here.</h1>
-        <p className="mt-4 text-[17px] text-ink-2">Finish a routine and I&apos;ll show you how long things really take — and get better at planning for you.</p>
+        <h1 className="display text-[48px] leading-none">Историята ти започва тук.</h1>
+        <p className="mt-4 text-[17px] text-ink-2">Завърши една рутина и ще ти покажа колко време наистина отнемат нещата — и ще планирам все по-добре за теб.</p>
       </div>
     );
   }
 
   return (
     <div className="mx-auto max-w-[900px]">
-      <p className="eyebrow">History & insights</p>
+      <p className="eyebrow">История и изводи</p>
       <h1 className="display mt-3 text-[44px] leading-[1] sm:text-[58px]">
-        On time <span className="italic">{onTime}</span> of your last {recent.length}.
+        Навреме <span className="italic">{onTime}</span> от последните {recent.length} пъти.
       </h1>
       <p className="mt-4 max-w-[34rem] text-[17px] leading-relaxed text-ink-2">
-        {avgMargin >= 0 ? `You usually head out with about ${Math.round(avgMargin)} min to spare.` : `You've been leaving about ${Math.round(-avgMargin)} min late on average.`}{" "}
-        {accLate > accEarly ? `And my timing is getting sharper — ${Math.round(accLate * 100)}% of estimates now land close, up from ${Math.round(accEarly * 100)}%.` : `${Math.round(accAll * 100)}% of my estimates land within a couple of minutes.`}
+        {avgMargin >= 0 ? `Обикновено излизаш с около ${Math.round(avgMargin)} мин резерва.` : `Средно излизаш с около ${Math.round(-avgMargin)} мин закъснение.`}{" "}
+        {accLate > accEarly ? `И преценките ми стават по-точни — ${Math.round(accLate * 100)}% вече са близо, при ${Math.round(accEarly * 100)}% преди.` : `${Math.round(accAll * 100)}% от преценките ми са точни до няколко минути.`}
       </p>
       {hasSample && (
         <p className="mt-3 inline-flex items-center gap-2 rounded-full bg-honey-soft/60 px-3 py-1 text-[12.5px] font-medium text-amber-ink">
-          Includes a sample fortnight — real routines replace it as you go.
+          Включва примерни две седмици — истинските рутини ги заменят с времето.
         </p>
       )}
 
-      {/* What usually runs long */}
+      {/* Какво обикновено отнема повече */}
       {delayed.length > 0 && (
         <section className="mt-14">
-          <h2 className="eyebrow mb-4">What usually runs long</h2>
+          <h2 className="eyebrow mb-4">Какво обикновено отнема повече</h2>
           <div className="grid gap-6 sm:grid-cols-2">
             {delayed.map((e) => (
               <div key={e.kind}>
                 <p className="tabular text-[64px] font-extralight leading-none tracking-tight">
                   +{Math.round(e.drift)}
-                  <span className="ml-1 text-[18px] font-medium text-ink-3">min</span>
+                  <span className="ml-1 text-[18px] font-medium text-ink-3">мин</span>
                 </p>
                 <p className="mt-2 text-[16px] text-ink-2">
                   <b className="font-semibold text-ink">{e.label}</b> takes about {e.actual} min — you tend to plan {e.planned}. I now plan for {e.actual}.
@@ -78,13 +78,13 @@ export default function History() {
       {/* Planned vs actual, per activity */}
       <section className="mt-14">
         <div className="mb-4 flex items-baseline justify-between">
-          <h2 className="eyebrow">Planned vs. how long it really takes</h2>
+          <h2 className="eyebrow">Планирано срещу реално</h2>
           <span className="flex items-center gap-3 text-[12px] text-ink-3">
             <span className="inline-flex items-center gap-1.5">
-              <span className="size-2.5 rounded-full border-2 border-ink-3" /> planned
+              <span className="size-2.5 rounded-full border-2 border-ink-3" /> планирано
             </span>
             <span className="inline-flex items-center gap-1.5">
-              <span className="size-2.5 rounded-full bg-ink" /> actual
+              <span className="size-2.5 rounded-full bg-ink" /> реално
             </span>
           </span>
         </div>
@@ -94,7 +94,7 @@ export default function History() {
       {/* Progressive disclosure */}
       <section className="mt-10">
         <button onClick={() => setDetail((d) => !d)} aria-expanded={detail} className="inline-flex items-center gap-2 text-[14px] font-semibold text-ink-2 hover:text-ink">
-          {detail ? "Hide the numbers" : "Show the numbers"}
+          {detail ? "Скрий числата" : "Покажи числата"}
           <motion.span animate={{ rotate: detail ? 180 : 0 }}>
             <ChevronDown className="size-4" />
           </motion.span>
@@ -103,19 +103,19 @@ export default function History() {
           {detail && (
             <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
               <dl className="mt-5 grid grid-cols-2 gap-x-8 gap-y-6 sm:grid-cols-4">
-                <Stat label="Prediction accuracy" value={`${Math.round(accAll * 100)}%`} hint="within ±20% or 2 min" />
-                <Stat label="Average margin" value={`${avgMargin >= 0 ? "+" : "−"}${Math.abs(avgMargin).toFixed(1)}m`} hint="last 8 routines" />
-                <Stat label="Plan adjustments" value={String(history.reduce((s, h) => s + h.adjustments, 0))} hint="live changes Pip made" />
-                <Stat label="Steps tracked" value={String(history.reduce((s, h) => s + h.activities.length, 0))} hint={`${history.length} routines`} />
+                <Stat label="Точност на прогнозите" value={`${Math.round(accAll * 100)}%`} hint="в рамките на ±20% или 2 мин" />
+                <Stat label="Среден резерв" value={`${avgMargin >= 0 ? "+" : "−"}${Math.abs(avgMargin).toFixed(1)} мин`} hint="последните 8 рутини" />
+                <Stat label="Промени в плана" value={String(history.reduce((s, h) => s + h.adjustments, 0))} hint="промени на живо от Биби" />
+                <Stat label="Проследени стъпки" value={String(history.reduce((s, h) => s + h.activities.length, 0))} hint={`${history.length} рутини`} />
               </dl>
               <table className="mt-8 w-full text-left text-[14px]">
                 <thead className="text-[11px] uppercase tracking-[0.12em] text-ink-3">
                   <tr>
-                    <th className="pb-2 font-semibold">Step</th>
-                    <th className="pb-2 text-right font-semibold">Planned</th>
-                    <th className="pb-2 text-right font-semibold">Actual</th>
-                    <th className="pb-2 text-right font-semibold">Range</th>
-                    <th className="pb-2 text-right font-semibold">Samples</th>
+                    <th className="pb-2 font-semibold">Стъпка</th>
+                    <th className="pb-2 text-right font-semibold">Планирано</th>
+                    <th className="pb-2 text-right font-semibold">Реално</th>
+                    <th className="pb-2 text-right font-semibold">Диапазон</th>
+                    <th className="pb-2 text-right font-semibold">Проби</th>
                   </tr>
                 </thead>
                 <tbody className="tabular divide-y divide-line">
@@ -139,7 +139,7 @@ export default function History() {
 
       {/* Timeline of routines */}
       <section className="mt-16">
-        <h2 className="eyebrow mb-6">Previous routines</h2>
+        <h2 className="eyebrow mb-6">Предишни рутини</h2>
         <ol className="relative ml-2 border-l border-line-strong">
           {sorted.map((h, i) => (
             <RoutineEntry key={h.id} h={h} now={now} index={i} />
@@ -151,9 +151,9 @@ export default function History() {
       {memories.length > 0 && (
         <section className="mt-16">
           <div className="mb-4 flex items-baseline justify-between">
-            <h2 className="eyebrow">What I&apos;ve learned about you</h2>
+            <h2 className="eyebrow">Какво научих за теб</h2>
             <Link href="/profile" className="text-[13px] font-semibold text-ink-2 hover:text-ink">
-              Manage memories
+              Управлявай спомените
             </Link>
           </div>
           <div className="grid gap-3 sm:grid-cols-2">
@@ -234,7 +234,7 @@ function RoutineEntry({ h, now, index }: { h: HistoryEntry; now: number; index: 
         <span className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <span>
             <span className="text-[13px] text-ink-3">
-              {relativeDay(h.date, now)} · {new Date(h.date).toLocaleDateString([], { day: "numeric", month: "short" })}
+              {relativeDay(h.date, now)} · {new Date(h.date).toLocaleDateString("bg-BG", { day: "numeric", month: "short" })}
             </span>
             <span className="block text-[18px] font-semibold">{h.title}</span>
           </span>
@@ -244,12 +244,12 @@ function RoutineEntry({ h, now, index }: { h: HistoryEntry; now: number; index: 
           </span>
         </span>
         <span className="mt-3 block space-y-1.5">
-          <span className="flex h-2 gap-[2px]" style={{ width: `${(planned / max) * 100}%` }} title="Planned">
+          <span className="flex h-2 gap-[2px]" style={{ width: `${(planned / max) * 100}%` }} title="Планирано">
             {h.activities.map((a, i) => (
               <span key={i} className="rounded-full opacity-45" style={{ flex: a.planned, background: KIND[a.kind].color }} />
             ))}
           </span>
-          <span className="flex h-2 gap-[2px]" style={{ width: `${(actual / max) * 100}%` }} title="Actual">
+          <span className="flex h-2 gap-[2px]" style={{ width: `${(actual / max) * 100}%` }} title="Реално">
             {h.activities.map((a, i) => (
               <span key={i} className="rounded-full" style={{ flex: a.actual, background: KIND[a.kind].color }} />
             ))}

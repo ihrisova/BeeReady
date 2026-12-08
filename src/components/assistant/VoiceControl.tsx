@@ -16,7 +16,7 @@ export function PipButton({
   onTap,
   className = "",
   showHint = false,
-  label = "Talk to Pip — tap, or hold to talk",
+  label = "Говори с Биби — натисни или задръж",
 }: {
   label?: string;
   size?: number;
@@ -58,7 +58,7 @@ export function PipButton({
     <div className={`relative inline-flex flex-col items-center ${className}`}>
       <motion.button
         type="button"
-        aria-label={listening ? "Stop listening" : label}
+        aria-label={listening ? "Спри слушането" : label}
         aria-pressed={listening}
         onPointerDown={down}
         onPointerUp={up}
@@ -80,7 +80,7 @@ export function PipButton({
       </motion.button>
       {showHint && (
         <span className="eyebrow mt-1 text-center">
-          {listening ? "Listening… release or tap to send" : mood === "processing" ? "Thinking" : mood === "speaking" ? "Speaking" : "Tap or hold to talk"}
+          {listening ? "Слушам… пусни или натисни, за да изпратиш" : mood === "processing" ? "Мисли" : mood === "speaking" ? "Говори" : "Натисни или задръж, за да говориш"}
         </span>
       )}
     </div>

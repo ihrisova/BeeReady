@@ -15,9 +15,9 @@
    with the bumblebee amber as a rare warm note. */
 :root,
 [data-palette="blossom"] {
-  --font-heading: var(--font-playfair);
-  --font-body: var(--font-dmsans);
-  --display-weight: 800;
+  --font-heading: var(--font-comfortaa);
+  --font-body: var(--font-manrope);
+  --display-weight: 700;
   --display-tracking: -0.015em;
 
   /* Surfaces: blush paper, wine ink (v4, from the user's pink reference) */
@@ -188,9 +188,9 @@
 /* ============ Theme 2 · Honeycomb ============
    Sunny cream paper, honey yellow, warm cocoa ink, chunky sticker buttons. */
 [data-palette="honeycomb"] {
-  --font-heading: var(--font-bricolage);
-  --font-body: var(--font-figtree);
-  --display-weight: 700;
+  --font-heading: var(--font-rubik);
+  --font-body: var(--font-nunito);
+  --display-weight: 650;
   --display-tracking: -0.03em;
 
   --paper: #fffaf0;
@@ -337,9 +337,9 @@
    Sage, slate and charcoal with a warm amber note. Understated; the
    theme suggested to men at sign-up (src/lib/onboarding.ts, suggestedTheme). */
 [data-palette="grove"] {
-  --font-heading: var(--font-bricolage);
-  --font-body: var(--font-dmsans);
-  --display-weight: 750;
+  --font-heading: var(--font-geologica);
+  --font-body: var(--font-manrope);
+  --display-weight: 700;
   --display-tracking: -0.03em;
 
   --paper: #f1f3f0;
@@ -618,14 +618,13 @@ select:focus-visible {
   font-feature-settings: "tnum";
 }
 
-/* Display type: Bricolage Grotesque. x-height matched so legacy sizes still fit. */
+/* Display type: the theme's heading face (Cyrillic). x-height matched so legacy sizes still fit. */
 .display {
   /* Read the theme vars directly so a nested [data-palette] preview gets its own face */
   font-family: var(--font-heading), var(--font-body), ui-sans-serif, sans-serif;
   font-weight: var(--display-weight);
   letter-spacing: var(--display-tracking);
   font-size-adjust: 0.47;
-  font-variation-settings: "opsz" 48;
 }
 /* Emphasis inside headlines is a honey highlight, not italics */
 .display .italic,

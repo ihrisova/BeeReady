@@ -36,9 +36,9 @@ export function planOptions(acts: ActivityTemplate[], eventAt: number, travel: n
     startAt: recommendedStart(eventAt, travel, list, buf),
   });
   return [
-    mk("full", "Unhurried", "Everything, at your usual pace.", full, buffer),
-    mk("balanced", "Balanced", "A little tighter, same steps.", balanced, Math.max(5, Math.round(buffer * 0.7))),
-    mk("express", "Express", "Essentials only. For when time's short.", express, 5),
+    mk("full", "Без бързане", "Всичко, с обичайното ти темпо.", full, buffer),
+    mk("balanced", "Балансирано", "Малко по-стегнато, същите стъпки.", balanced, Math.max(5, Math.round(buffer * 0.7))),
+    mk("express", "Експресно", "Само най-важното. За когато времето е малко.", express, 5),
   ];
 }
 
@@ -159,8 +159,8 @@ export function skipActivity(s: ActiveSession, activityId: string, now: number):
   const change: ScheduleChange = {
     id: uid("chg"),
     at: now,
-    summary: `Skipped ${activities[idx].label.toLowerCase()}`,
-    reason: `That frees up ${from} min.`,
+    summary: `Пропуснато: ${activities[idx].label.toLowerCase()}`,
+    reason: `Това освобождава ${from} мин.`,
     deltas: [{ activityId, label: activities[idx].label, from, to: 0 }],
   };
   const next = { ...s, activities, changes: [...s.changes, change] };
@@ -177,8 +177,8 @@ export function resizeActivity(s: ActiveSession, activityId: string, minutes: nu
   const change: ScheduleChange = {
     id: uid("chg"),
     at: now,
-    summary: `${a.label} ${a.minutes > from ? "+" : "−"}${Math.abs(a.minutes - from)} min`,
-    reason: reason ?? (a.minutes > from ? "You asked for more time." : "You asked to speed it up."),
+    summary: `${a.label} ${a.minutes > from ? "+" : "−"}${Math.abs(a.minutes - from)} мин`,
+    reason: reason ?? (a.minutes > from ? "Поиска повече време." : "Поиска да ускорим."),
     deltas: [{ activityId, label: a.label, from, to: a.minutes }],
   };
   return { ...s, activities, changes: [...s.changes, change] };
@@ -189,8 +189,8 @@ export function addActivity(s: ActiveSession, act: ActivityTemplate, now: number
   const change: ScheduleChange = {
     id: uid("chg"),
     at: now,
-    summary: `Added ${act.label.toLowerCase()}`,
-    reason: `${act.minutes} min at the end.`,
+    summary: `Добавено: ${act.label.toLowerCase()}`,
+    reason: `${act.minutes} мин в края.`,
     deltas: [{ activityId: act.id, label: act.label, from: 0, to: act.minutes }],
   };
   return { ...s, activities, changes: [...s.changes, change] };
@@ -226,8 +226,8 @@ export function rebalance(s: ActiveSession, now: number, cause?: string): { sess
   const change: ScheduleChange = {
     id: uid("chg"),
     at: now,
-    summary: `Tightened ${deltas.length === 1 ? deltas[0].label.toLowerCase() : `${deltas.length} steps`} by ${saved} min`,
-    reason: cause ?? `You're running ${Math.round(Math.abs(p.slackMinutes))} min behind, so I trimmed what's left.`,
+    summary: `Съкратих ${deltas.length === 1 ? deltas[0].label.toLowerCase() : `${deltas.length} стъпки`} с ${saved} мин`,
+    reason: cause ?? `Изоставаш с ${Math.round(Math.abs(p.slackMinutes))} мин, затова съкратих оставащото.`,
     deltas,
   };
   return { session: { ...s, activities, changes: [...s.changes, change] }, change };

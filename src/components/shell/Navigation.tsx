@@ -13,23 +13,26 @@ import { PipButton } from "@/components/assistant/VoiceControl";
 import { useApp } from "@/lib/store";
 
 const NAV = [
-  { href: "/today", label: "Today", icon: House },
-  { href: "/calendar", label: "Calendar", icon: CalendarDays },
-  { href: "/history", label: "History", icon: History },
-  { href: "/inspiration", label: "Inspiration", icon: Sparkles },
-  { href: "/profile", label: "You", icon: UserRound },
+  { href: "/today", label: "Днес", icon: House },
+  { href: "/calendar", label: "Календар", icon: CalendarDays },
+  { href: "/history", label: "История", icon: History },
+  { href: "/inspiration", label: "Идеи", icon: Sparkles },
+  { href: "/profile", label: "Ти", icon: UserRound },
 ] as const;
 
 /**
  * Mobile: a tab bar with five destinations. Pip floats just above it on the
  * right (Today has its own "Pip is here to help" bar, so the float hides there).
  */
+
+const MOOD_BG: Record<string, string> = { idle: "е наоколо", listening: "слуша", processing: "мисли", speaking: "говори", success: "се радва", concern: "внимава", error: "се обърка", sleeping: "почива" };
+
 export function FloatingDock() {
   const path = usePathname();
   const { openPanel, toggleListening } = usePip();
   const onToday = path.startsWith("/today");
   return (
-    <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 flex justify-center px-3 pb-[max(10px,env(safe-area-inset-bottom))] lg:hidden">
+    <nav aria-label="Основна навигация" className="fixed inset-x-0 bottom-0 z-30 flex justify-center px-3 pb-[max(10px,env(safe-area-inset-bottom))] lg:hidden">
       {/* Fade content out behind the bar so nothing collides with it */}
       <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[120px] bg-linear-to-t from-paper from-50% to-transparent" />
       {!onToday && (
@@ -37,7 +40,7 @@ export function FloatingDock() {
           <span className="absolute inset-2 rounded-full bg-honey/30 blur-xl" aria-hidden />
           <PipButton
             size={64}
-            label="Open Pip and start talking"
+            label="Отвори Биби и започни да говориш"
             onTap={() => {
               openPanel();
               toggleListening();
@@ -76,7 +79,7 @@ export function SideNav() {
       <Link href="/today" className="mb-12 block">
         <Wordmark />
       </Link>
-      <nav aria-label="Main" className="flex flex-col gap-1">
+      <nav aria-label="Основна навигация" className="flex flex-col gap-1">
         {NAV.map(({ href, label, icon: Icon }) => {
           const active = path.startsWith(href);
           return (
@@ -94,24 +97,24 @@ export function SideNav() {
             <span className="absolute inline-flex size-full animate-ping rounded-full bg-(--btn-ink) opacity-40" />
             <span className="relative inline-flex size-2 rounded-full bg-(--btn-ink)" />
           </span>
-          Back to routine
+          Обратно към рутината
         </Link>
       )}
       <div className="mt-auto mb-5 flex flex-col gap-1">
         {user?.role === "admin" && (
           <Link href="/admin" className="flex h-10 items-center gap-3 rounded-full px-4 text-[14px] text-ink-2 hover:bg-ink/[0.04] hover:text-ink">
-            <Shield className="size-[17px]" /> Admin
+            <Shield className="size-[17px]" /> Админ
           </Link>
         )}
         <button onClick={openReport} className="flex h-10 items-center gap-3 rounded-full px-4 text-left text-[14px] text-ink-2 hover:bg-ink/[0.04] hover:text-ink">
-          <Bug className="size-[17px]" /> Report a bug
+          <Bug className="size-[17px]" /> Съобщи за грешка
         </button>
       </div>
       <div className="flex items-center gap-3">
         <BeeMascot state={mood === "idle" ? "idle" : mood} size={44} amplitude={amplitude} />
         <div className="text-[13px] leading-tight">
-          <p className="font-semibold">{profile?.name ?? "You"}</p>
-          <p className="text-ink-3">Pip is {mood === "idle" ? "around" : mood}</p>
+          <p className="font-semibold">{profile?.name ?? "Ти"}</p>
+          <p className="text-ink-3">Биби {MOOD_BG[mood] ?? "е наоколо"}</p>
         </div>
       </div>
     </aside>

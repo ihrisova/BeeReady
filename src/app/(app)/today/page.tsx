@@ -3,10 +3,10 @@
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { motion, useReducedMotion } from "motion/react";
-import { ArrowRight, BadgeCheck, Briefcase, CalendarHeart, Camera, Check, ChevronRight, Dumbbell, GraduationCap, Heart, ImagePlus, Mic, PartyPopper, Plane, Play, Plus, Sun, Utensils } from "lucide-react";
+import { ArrowRight, BadgeCheck, Briefcase, CalendarHeart, Camera, Check, ChevronRight, Dumbbell, GraduationCap, Heart, Mic, PartyPopper, Plane, Play, Plus, Sun, Utensils } from "lucide-react";
 import { PipButton } from "@/components/assistant/VoiceControl";
 import { usePip } from "@/components/assistant/PipProvider";
-import { ImportPhotoButton } from "@/components/assistant/ImportPhoto";
+import { PhotoButton } from "@/components/assistant/ImportPhoto";
 import { BeeMascot } from "@/components/mascot/BeeMascot";
 import { Wordmark } from "@/components/brand/Wordmark";
 import { KIND_ICON } from "@/components/calendar/kindIcons";
@@ -18,6 +18,7 @@ import { project } from "@/lib/scheduler";
 import { useApp, useNow } from "@/lib/store";
 import { countdownParts, fmtDuration, MIN, partOfDay } from "@/lib/time";
 import type { Occasion } from "@/lib/types";
+import { g } from "@/lib/i18n";
 
 const OCC_ICONS: Record<Occasion, typeof Sun> = {
   work: Briefcase,
@@ -57,8 +58,8 @@ export default function Today() {
   const glance = remaining.filter((b) => b.type !== "prep").slice(0, 3);
 
   const pod = partOfDay(now);
-  const greeting = pod === "night" ? "Still up" : `Good ${pod}`;
-  const dateLine = new Date(now).toLocaleDateString([], { weekday: "long", month: "long", day: "numeric" });
+  const greeting = pod === "night" ? `Още си ${g(profile.gender, "будна", "буден")}` : pod === "morning" ? "Добро утро" : pod === "afternoon" ? "Добър ден" : "Добър вечер";
+  const dateLine = new Date(now).toLocaleDateString("bg-BG", { weekday: "long", month: "long", day: "numeric" });
   const live = session && !session.completedAt ? session : null;
   const planned = blocks.length > 0;
 
@@ -69,7 +70,7 @@ export default function Today() {
 
   const demo = () => {
     beginRoutine({
-      title: "Dinner with friends",
+      title: "Вечеря с приятели",
       occasion: "dinner",
       eventAt: now + 70 * MIN,
       travelMinutes: 15,
@@ -103,10 +104,10 @@ export default function Today() {
               <NameFlourish className="absolute -bottom-5 left-0 w-[min(240px,110%)] [&_svg]:h-auto [&_svg]:w-full" />
             </span>
           </h1>
-          <p className="mt-7 text-[17px] text-ink-2">{live ? "You're mid-routine. I'm keeping time." : planned ? "Here's your plan for today." : "Your day is wide open."}</p>
+          <p className="mt-7 text-[17px] text-ink-2">{live ? "В средата на рутината си. Аз следя времето." : planned ? "Ето плана ти за днес." : "Денят ти е напълно свободен."}</p>
         </div>
         <div className="-mb-2 -mr-1 shrink-0">
-          <PipButton size={112} onTap={talk} label="Pip: tap to tell Pip where you need to be" />
+          <PipButton size={112} onTap={talk} label="Биби: натисни и кажи на Биби къде трябва да бъдеш" />
         </div>
       </header>
 
@@ -119,11 +120,11 @@ export default function Today() {
             <CalendarHeart className="size-7" strokeWidth={1.7} />
           </span>
           <span className="min-w-0 flex-1">
-            <span className="display block text-[22px] leading-tight">{planned ? "Your day is planned!" : "Plan your day"}</span>
+            <span className="display block text-[22px] leading-tight">{planned ? "Денят ти е планиран!" : "Планирай деня си"}</span>
             <span className="tabular mt-0.5 block text-[14.5px] text-ink-2">
               {planned
-                ? `${tasks} ${tasks === 1 ? "block" : "blocks"} · ${prepCount} ${prepCount === 1 ? "event" : "events"} · ${fmtDuration(free)} free`
-                : "Add your classes, shifts and plans, or snap a photo of your timetable."}
+                ? `${tasks} ${tasks === 1 ? "блок" : "блока"} · ${prepCount} ${prepCount === 1 ? "събитие" : "събития"} · ${fmtDuration(free)} свободно`
+                : "Добави часовете, смените и плановете си или снимай разписанието си."}
             </span>
           </span>
           <ChevronRight className="size-5 shrink-0 text-ink-3 transition group-hover:translate-x-0.5" />
@@ -135,7 +136,7 @@ export default function Today() {
       {!live && (
         <section className="relative z-[1] mt-9">
           <h2 className="eyebrow flex items-center gap-2 text-amber-ink">
-            <Marker size={16} filled /> Next up
+            <Marker size={16} filled /> Следва
           </h2>
           {next ? (
             <motion.div {...rise} transition={{ ...spring, delay: reduce ? 0 : 0.05 }} className="mt-3">
@@ -143,22 +144,22 @@ export default function Today() {
             </motion.div>
           ) : (
             <div className="card-soft mt-3 p-5 [--r:28px]">
-              <p className="display text-[22px] leading-tight">Where do you need to be next?</p>
-              <p className="mt-1 text-[14.5px] text-ink-2">Tell Pip something like “dinner at 8, 20 minutes away”, or add your week from a photo.</p>
+              <p className="display text-[22px] leading-tight">Къде трябва да бъдеш след това?</p>
+              <p className="mt-1 text-[14.5px] text-ink-2">Кажи на Биби нещо като „вечеря в 20:00, на 20 минути път“ или ѝ покажи снимка: график, покана, тоалет.</p>
               <div className="mt-4 flex flex-wrap gap-2">
                 <button onClick={talk} className="btn-honey inline-flex h-11 items-center gap-2 rounded-full px-5 text-[14.5px] font-semibold">
-                  <Mic className="size-4" /> Tell Pip
+                  <Mic className="size-4" /> Кажи на Биби
                 </button>
-                <ImportPhotoButton className="inline-flex h-11 items-center gap-2 rounded-full px-5 text-[14.5px] font-semibold text-ink ring-1 ring-inset ring-line-strong transition hover:bg-ink/[0.04]">
-                  <Camera className="size-4" /> Schedule from photo
-                </ImportPhotoButton>
+                <PhotoButton className="inline-flex h-11 items-center gap-2 rounded-full px-5 text-[14.5px] font-semibold text-ink ring-1 ring-inset ring-line-strong transition hover:bg-ink/[0.04]">
+                  <Camera className="size-4" /> Покажи на Биби
+                </PhotoButton>
               </div>
               <p className="mt-4 text-[13.5px] text-ink-3">
-                Or{" "}
+                Или{" "}
                 <button onClick={demo} className="font-semibold text-ink underline decoration-honey decoration-2 underline-offset-4">
-                  try a practice routine
+                  пробвай тренировъчна рутина
                 </button>{" "}
-                for a dinner in 70 minutes.
+                за вечеря след 70 минути.
               </p>
             </div>
           )}
@@ -169,7 +170,7 @@ export default function Today() {
       {glance.length > 0 && (
         <section className="relative z-[1] mt-10">
           <h2 className="eyebrow flex items-center gap-2 text-amber-ink">
-            <Marker size={16} /> Today at a glance
+            <Marker size={16} /> Днес накратко
           </h2>
           <div className="relative mt-4 grid grid-cols-3 gap-3 sm:gap-6">
             <span aria-hidden className="absolute inset-x-[16%] top-1/2 h-px bg-line-strong" />
@@ -187,13 +188,13 @@ export default function Today() {
         <div className="card-soft flex items-center gap-3 py-2.5 pl-3 pr-2.5 [--r:999px]">
           <BeeMascot state="idle" size={50} />
           <button onClick={() => openPanel()} className="min-w-0 flex-1 text-left">
-            <span className="block text-[16px] font-semibold text-ink">Pip is here to help</span>
-            <span className="block text-[13.5px] leading-snug text-ink-3">Ask anything or plan a change…</span>
+            <span className="block text-[16px] font-semibold text-ink">Биби е тук, за да помогне</span>
+            <span className="block text-[13.5px] leading-snug text-ink-3">Питай каквото искаш или планирай промяна…</span>
           </button>
-          <ImportPhotoButton className="flex size-11 shrink-0 items-center justify-center rounded-full text-ink-2 transition hover:bg-ink/[0.05]" label="Send Pip a photo of your schedule">
-            <ImagePlus className="size-5" />
-          </ImportPhotoButton>
-          <button onClick={talk} aria-label="Talk to Pip" className="btn-honey flex size-12 shrink-0 items-center justify-center rounded-full">
+          <PhotoButton className="flex size-11 shrink-0 items-center justify-center rounded-full text-ink-2 transition hover:bg-ink/[0.05]" label="Снимай за Биби">
+            <Camera className="size-5" />
+          </PhotoButton>
+          <button onClick={talk} aria-label="Говори с Биби" className="btn-honey flex size-12 shrink-0 items-center justify-center rounded-full">
             <Mic className="size-5" />
           </button>
         </div>
@@ -202,9 +203,9 @@ export default function Today() {
       {/* Quick creation */}
       <section className="relative z-[1] mt-10">
         <div className="flex items-baseline justify-between">
-          <h2 className="eyebrow text-amber-ink">Get ready for…</h2>
+          <h2 className="eyebrow text-amber-ink">Приготви се за…</h2>
           <Link href="/plan" className="text-[13px] font-semibold text-ink-2 hover:text-ink">
-            Custom plan
+            Собствен план
           </Link>
         </div>
         <div className="rail -mx-5 mt-4 flex gap-3 overflow-x-auto px-5 pb-2 sm:mx-0 sm:px-0">
@@ -228,16 +229,16 @@ export default function Today() {
             })}
           <Link href="/plan" className="flex w-[128px] shrink-0 flex-col items-start justify-between gap-5 rounded-[24px] border border-dashed border-line-strong p-4 text-ink-2 transition hover:text-ink">
             <Plus className="size-6" />
-            <span className="text-[15px] font-semibold">Something else</span>
+            <span className="text-[15px] font-semibold">Нещо друго</span>
           </Link>
         </div>
       </section>
 
       {!live && next && (
         <p className="relative z-[1] mt-8 text-[14px] text-ink-3">
-          Want to feel it first?{" "}
+          Искаш ли първо да пробваш?{" "}
           <button onClick={demo} className="font-semibold text-ink underline decoration-honey decoration-2 underline-offset-4">
-            Run a practice routine
+            Пусни тренировъчна рутина
           </button>
         </p>
       )}
@@ -260,11 +261,11 @@ function NextCard({ block, now, onStart }: { block: DayBlock; now: number; onSta
     title = block.item.title;
     sub = `${fmtHM(block.start)}–${fmtHM(block.end)}${block.item.location ? ` · ${block.item.location}` : ""}`;
   } else if (block.type === "prep") {
-    title = `Get ready for ${block.event.title.replace(/^get ready for /i, "")}`;
-    sub = `${block.steps.join(" · ")} · leave ${fmtHM(block.end)}`;
+    title = `Подготовка за ${block.event.title.replace(/^(get ready for|подготовка за) /i, "")}`;
+    sub = `${block.steps.join(" · ")} · тръгване в ${fmtHM(block.end)}`;
   } else {
     title = block.event.title;
-    sub = `Starts ${fmtHM(block.start)}`;
+    sub = `Започва в ${fmtHM(block.start)}`;
   }
 
   return (
@@ -283,13 +284,13 @@ function NextCard({ block, now, onStart }: { block: DayBlock; now: number; onSta
         </div>
       </div>
       {block.type === "prep" ? (
-        <button onClick={() => onStart(block.event.id)} aria-label={`Start getting ready for ${block.event.title}`} className="btn-honey flex size-14 shrink-0 items-center justify-center rounded-full">
+        <button onClick={() => onStart(block.event.id)} aria-label={`Започни подготовката за ${block.event.title}`} className="btn-honey flex size-14 shrink-0 items-center justify-center rounded-full">
           <Play className="ml-0.5 size-6 fill-current" />
         </button>
       ) : block.type === "item" ? (
         <button
           onClick={() => toggleCalendarDone(block.item.id, dateKey(block.start))}
-          aria-label={`Mark ${block.item.title} done`}
+          aria-label={`Отбележи ${block.item.title} като свършено`}
           className="flex size-14 shrink-0 items-center justify-center rounded-full bg-honey-soft text-amber-ink ring-1 ring-inset ring-line-strong transition hover:bg-honey hover:text-on-honey"
         >
           <Check className="size-6" />
@@ -328,7 +329,7 @@ function LiveBanner() {
         <span className="opacity-60">:{c.s}</span>
       </span>
       <span className="min-w-0 flex-1">
-        <span className="block text-[12px] font-semibold uppercase tracking-[0.12em] opacity-75">Until you leave</span>
+        <span className="block text-[12px] font-semibold uppercase tracking-[0.12em] opacity-75">До тръгване</span>
         <span className="block truncate text-[17px] font-semibold">
           {cur ? `Now: ${cur.label}` : session.title} · {Math.round(p.progress * 100)}%
         </span>

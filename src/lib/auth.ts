@@ -43,7 +43,12 @@ let pushTimer: ReturnType<typeof setTimeout> | null = null;
 function serialisable() {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const { hydrated, ...rest } = getState();
-  return { ...rest, chat: rest.chat.slice(-60) };
+  // Photos stay on this device only; archived chats sync as text and cards.
+  return {
+    ...rest,
+    chat: rest.chat.slice(-60).map((m) => (m.images ? { ...m, images: undefined } : m)),
+    chatHistory: rest.chatHistory.slice(0, 30).map((t) => ({ ...t, messages: t.messages.slice(-60).map((m) => (m.images ? { ...m, images: undefined } : m)) })),
+  };
 }
 
 function schedulePush() {

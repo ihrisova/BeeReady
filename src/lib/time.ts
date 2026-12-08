@@ -1,29 +1,45 @@
 export const MIN = 60_000;
 
+/** The app speaks Bulgarian: dates and times are formatted for bg-BG in the browser's own time zone. */
+export const LOCALE = "bg-BG";
+
+/** The person's IANA time zone as the browser reports it (e.g. "Europe/Sofia"). */
+export function localTimeZone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || "Europe/Sofia";
+  } catch {
+    return "Europe/Sofia";
+  }
+}
+
+export function fmtDate(ms: number, opts: Intl.DateTimeFormatOptions): string {
+  return new Date(ms).toLocaleDateString(LOCALE, opts);
+}
+
 export function uid(prefix = "id"): string {
   return `${prefix}_${Math.random().toString(36).slice(2, 9)}${Date.now().toString(36).slice(-3)}`;
 }
 
+/** 24-hour local clock, "07:45". */
 export function fmtClock(ms: number): string {
-  return new Date(ms).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+  const d = new Date(ms);
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
 
-/** "7:45" + "am" split so the period can be typeset smaller. */
+/**
+ * Clock split into parts. Bulgarian uses the 24-hour clock, so `period` is always empty;
+ * it is kept so existing layouts that typeset it smaller keep working.
+ */
 export function clockParts(ms: number): { time: string; period: string } {
-  const d = new Date(ms);
-  let h = d.getHours();
-  const m = d.getMinutes();
-  const period = h >= 12 ? "pm" : "am";
-  h = h % 12 || 12;
-  return { time: `${h}:${m.toString().padStart(2, "0")}`, period };
+  return { time: fmtClock(ms), period: "" };
 }
 
 export function fmtDuration(minutes: number): string {
   const m = Math.round(minutes);
-  if (m < 60) return `${m} min`;
+  if (m < 60) return `${m} мин`;
   const h = Math.floor(m / 60);
   const r = m % 60;
-  return r ? `${h} h ${r} min` : `${h} h`;
+  return r ? `${h} ч ${r} мин` : `${h} ч`;
 }
 
 /** Countdown parts for a span in ms; negative spans are shown as overtime. */
@@ -58,10 +74,10 @@ export function isSameDay(a: number, b: number): boolean {
 }
 
 export function relativeDay(ms: number, now: number): string {
-  if (isSameDay(ms, now)) return "Today";
-  if (isSameDay(ms, now + 86_400_000)) return "Tomorrow";
-  if (isSameDay(ms, now - 86_400_000)) return "Yesterday";
-  return new Date(ms).toLocaleDateString([], { weekday: "long" });
+  if (isSameDay(ms, now)) return "Днес";
+  if (isSameDay(ms, now + 86_400_000)) return "Утре";
+  if (isSameDay(ms, now - 86_400_000)) return "Вчера";
+  return new Date(ms).toLocaleDateString(LOCALE, { weekday: "long" });
 }
 
 /** Next occurrence of hh:mm from `now` (today if still ahead, else tomorrow). */

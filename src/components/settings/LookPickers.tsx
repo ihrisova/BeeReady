@@ -14,7 +14,7 @@ export function ThemePicker() {
   const choose = (id: ThemeId) => setState({ settings: { ...settings, palette: id } });
 
   return (
-    <div role="radiogroup" aria-label="Theme" className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))] gap-3">
+    <div role="radiogroup" aria-label="Тема" className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,300px),1fr))] gap-3">
       {THEMES.map((t) => {
         const selected = current === t.id;
         return (
@@ -46,8 +46,8 @@ export function ThemePicker() {
               ))}
             </div>
             <div className="mt-3 flex flex-wrap items-center gap-2">
-              <span className="btn-honey rounded-full px-3.5 py-1.5 text-[13px] font-semibold">Start routine</span>
-              <span className="surface-1 rounded-full px-3 py-1.5 text-[13px] font-medium text-ink-2">7:40 leave</span>
+              <span className="btn-honey rounded-full px-3.5 py-1.5 text-[13px] font-semibold">Започни рутина</span>
+              <span className="surface-1 rounded-full px-3 py-1.5 text-[13px] font-medium text-ink-2">тръгване 07:40</span>
             </div>
           </motion.button>
         );
@@ -63,12 +63,12 @@ export function MascotPicker() {
   const themeMascot = themeById(settings.palette).mascot;
   const choose = (id: MascotId | "auto") => setState({ settings: { ...settings, mascot: id } });
   const options: { id: MascotId | "auto"; name: string; blurb: string; variant: MascotId }[] = [
-    { id: "auto", name: "Match theme", blurb: "Pip changes with your theme.", variant: themeMascot },
+    { id: "auto", name: "Като темата", blurb: "Биби се сменя заедно с темата.", variant: themeMascot },
     ...MASCOTS.map((m) => ({ id: m.id, name: m.name, blurb: m.blurb, variant: m.id })),
   ];
 
   return (
-    <div role="radiogroup" aria-label="Pip's look" className="grid grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-3">
+    <div role="radiogroup" aria-label="Визията на Биби" className="grid grid-cols-[repeat(auto-fill,minmax(132px,1fr))] gap-3">
       {options.map((o) => {
         const selected = current === o.id;
         return (
@@ -80,7 +80,7 @@ export function MascotPicker() {
             onClick={() => choose(o.id)}
             className={`flex flex-col items-center gap-2 rounded-[26px] px-3 pb-4 pt-3 text-center transition ${selected ? "bg-card shadow-2 ring-2 ring-ink" : "ring-1 ring-inset ring-line hover:bg-ink/[0.03]"}`}
           >
-            <BeeMascot variant={o.variant} state={selected ? "success" : "idle"} size={78} title={`${o.name} Pip`} />
+            <BeeMascot variant={o.variant} state={selected ? "success" : "idle"} size={78} title={`Биби: ${o.name}`} />
             <span className="text-[15px] font-semibold text-ink">{o.name}</span>
             <span className="text-[12px] leading-snug text-ink-3">{o.blurb}</span>
           </button>

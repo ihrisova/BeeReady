@@ -40,7 +40,7 @@ function LoginForm() {
       const toAdmin = user.role === "admin" && next?.startsWith("/admin");
       router.replace(toAdmin ? safeNext(next, "/admin") : getState().profile ? safeNext(next, "/today") : "/onboarding");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't sign you in.");
+      setError(err instanceof Error ? err.message : "Не успях да те впиша.");
       setBusy(false);
     }
   };
@@ -50,30 +50,30 @@ function LoginForm() {
       mood={error ? "concern" : busy ? "processing" : "idle"}
       title={
         <>
-          Welcome <span className="italic">back.</span>
+          Добре дошла <span className="italic">отново.</span>
         </>
       }
-      subtitle="Sign in and Pip picks up where you left off: routines, memories and all."
+      subtitle="Влез и Биби продължава оттам, докъдето стигнахте: рутини, спомени и всичко останало."
       footer={
         <>
-          New to BeeReady?{" "}
+          За първи път в BeeReady?{" "}
           <Link href={`/signup${next ? `?next=${encodeURIComponent(next)}` : ""}`} className="font-semibold text-ink underline decoration-honey decoration-2 underline-offset-4">
-            Create an account
+            Създай акаунт
           </Link>
         </>
       }
     >
-      <h2 className="display text-[28px] leading-none">Sign in</h2>
+      <h2 className="display text-[28px] leading-none">Вход</h2>
       <form onSubmit={submit} className="mt-6 space-y-4">
-        <Field id="email" label="Email" type="email" value={email} onChange={setEmail} autoComplete="email" />
-        <Field id="password" label="Password" type="password" value={password} onChange={setPassword} autoComplete="current-password" />
+        <Field id="email" label="Имейл" type="email" value={email} onChange={setEmail} autoComplete="email" />
+        <Field id="password" label="Парола" type="password" value={password} onChange={setPassword} autoComplete="current-password" />
         {error && (
           <p role="alert" className="rounded-2xl bg-clay/20 px-4 py-2.5 text-[14px] text-clay-ink">
             {error}
           </p>
         )}
         <Button type="submit" variant="honey" size="lg" className="w-full" disabled={busy || !email || !password} trailing={<ArrowRight className="size-4.5" />}>
-          {busy ? "Signing in…" : "Sign in"}
+          {busy ? "Влизане…" : "Влез"}
         </Button>
       </form>
     </AuthShell>

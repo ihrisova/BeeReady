@@ -152,6 +152,9 @@ export interface Settings {
   /** Pip's look; "auto" follows the theme. */
   mascot: MascotId | "auto";
   voiceReplies: boolean;
+  /** ElevenLabs voice the person picked for Pip; unset uses the app default. */
+  voiceId?: string;
+  voiceName?: string;
 }
 
 /* ---------------- Calendar (productivity schedule) ---------------- */
@@ -214,7 +217,22 @@ export type AssistantCard =
   | { type: "risk"; level: RiskLevel; slackMinutes: number; finishAt: number; leaveAt: number; note: string }
   | { type: "confirm-memory"; text: string; category: MemoryCategory; resolved?: "saved" | "dismissed" }
   | { type: "inspiration"; queries: string[] }
-  | { type: "import"; summary: string; blocks: ImportedBlock[]; resolved?: "added" | "dismissed"; added?: number };
+  | { type: "import"; summary: string; blocks: ImportedBlock[]; resolved?: "added" | "dismissed"; added?: number }
+  /** Bibi asks to see something: opens the camera or the photo picker. */
+  | { type: "photo-request"; asked: string; purpose: PhotoPurpose; resolved?: boolean }
+  /** Short follow-up phrases the person can tap to say next. */
+  | { type: "suggestions"; items: string[] };
+
+/** What a photo is for: "any" lets Bibi work it out from the picture. */
+export type PhotoPurpose = "any" | "schedule" | "look";
+
+/** Options for sending Bibi a photo or opening the camera. */
+export interface PhotoRequest {
+  purpose?: PhotoPurpose;
+  /** What Bibi asked to see, shown in the camera and sent with the photo. */
+  asked?: string;
+  note?: string;
+}
 
 export interface ChatMessage {
   id: string;
@@ -225,6 +243,15 @@ export interface ChatMessage {
   via?: "voice" | "text";
   /** Small JPEG thumbnails (data URLs) of images the person sent. */
   images?: string[];
+}
+
+/** A finished conversation kept in chat history. */
+export interface ChatThread {
+  id: string;
+  title: string;
+  startedAt: number;
+  updatedAt: number;
+  messages: ChatMessage[];
 }
 
 export type RiskLevel = "calm" | "tight" | "late";

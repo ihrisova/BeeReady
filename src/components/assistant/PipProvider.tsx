@@ -6,10 +6,12 @@ import { api, ApiError } from "@/lib/api";
 import { think } from "@/lib/brain";
 import { pushMessage, updateSession } from "@/lib/actions";
 import { getState } from "@/lib/store";
-import { dateKey } from "@/lib/calendar";
-import { toJpegDataUrl } from "@/lib/image";
+import { blocksOn, dateKey, fmtHM } from "@/lib/calendar";
+import { imageProblem, toJpegDataUrl } from "@/lib/image";
+import { LOCALE, localTimeZone } from "@/lib/time";
 import { createRecognizer, speak, speechRecognitionSupported, startMicAmplitude, stopSpeaking, type MicHandle } from "@/lib/voice";
-import type { ImportedBlock, MascotState } from "@/lib/types";
+import type { AssistantCard, ImportedBlock, MascotState, PhotoRequest } from "@/lib/types";
+import { CameraCapture } from "./CameraCapture";
 
 interface PipContextValue {
   mood: MascotState;
@@ -23,8 +25,12 @@ interface PipContextValue {
   togglePanel: () => void;
   send: (text: string, via?: "voice" | "text") => Promise<void>;
   say: (text: string, mood?: MascotState) => Promise<void>;
-  /** Send a photo of a timetable / rota; Pip reads it and offers calendar blocks. */
-  sendImage: (file: File, note?: string) => Promise<void>;
+  /** Send Bibi any photo: an outfit, a timetable, an invitation… Schedules also come back as calendar blocks. */
+  sendImage: (file: File, req?: PhotoRequest) => Promise<void>;
+  /** Open BeeReady's own camera; the shot goes to Bibi. */
+  openCamera: (req?: PhotoRequest) => void;
+  /** Open the system photo picker; the picked photo goes to Bibi. */
+  pickPhoto: (req?: PhotoRequest) => void;
   startListening: () => Promise<void>;
   stopListening: () => void;
   toggleListening: () => void;
@@ -47,10 +53,13 @@ export function PipProvider({ children }: { children: ReactNode }) {
   const [interim, setInterim] = useState("");
   const [panelOpen, setPanelOpen] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [camera, setCamera] = useState<PhotoRequest | null>(null);
   const micRef = useRef<MicHandle | null>(null);
   const recRef = useRef<ReturnType<typeof createRecognizer>>(null);
   const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const sendRef = useRef<(text: string, via?: "voice" | "text") => Promise<void>>(async () => {});
+  const fileInput = useRef<HTMLInputElement>(null);
+  const pickReq = useRef<PhotoRequest | undefined>(undefined);
 
   const mood: MascotState = listening ? "listening" : activeMood ?? ambient ?? "idle";
 
@@ -97,13 +106,16 @@ export function PipProvider({ children }: { children: ReactNode }) {
         result = think(clean, { now: Date.now(), profile: s.profile, session: s.session, history: s.history, events: s.events });
       } catch {
         setActiveMood("error");
-        pushMessage({ role: "pip", text: "Sorry — I tripped over that. Could you say it another way?" });
+        pushMessage({ role: "pip", text: "Опа, нещо се обърках. Можеш ли да го кажеш по друг начин?" });
         settle("error", 2200);
         return;
       }
       if (result.fallback) {
         const reply = await askLlm(clean, s);
-        if (reply) result = { text: reply, mood: "speaking" as MascotState };
+        if (reply) {
+          const cards: AssistantCard[] | undefined = reply.askPhoto ? [{ type: "photo-request", asked: reply.askPhoto, purpose: "any" }] : undefined;
+          result = { text: reply.text, mood: "speaking" as MascotState, cards };
+        }
       }
       if (result.session) updateSession(result.session);
       pushMessage({ role: "pip", text: result.text, cards: result.cards });
@@ -118,54 +130,88 @@ export function PipProvider({ children }: { children: ReactNode }) {
   }, [send]);
 
   const sendImage = useCallback(
-    async (file: File, note?: string) => {
+    async (file: File, req: PhotoRequest = {}) => {
       stopSpeaking();
       setPanelOpen(true);
+      const problem = imageProblem(file);
+      const explain = async (text: string) => {
+        pushMessage({ role: "pip", text });
+        settle("concern", 2600);
+      };
+      if (problem === "pdf") return explain("Още не мога да чета PDF файлове. Направи екранна снимка (Win+Shift+S или снимка с телефона) и ми я изпрати.");
+      if (problem === "not-image") return explain("Това не прилича на снимка. Изпрати ми JPG, PNG или WebP снимка или екранна снимка.");
+      if (problem === "too-big") return explain("Файлът е твърде голям (над 40 MB). Изпрати по-малка снимка или екранна снимка.");
       let image: string;
       let thumb: string;
       try {
         [image, thumb] = await Promise.all([toJpegDataUrl(file, 1600, 0.85), toJpegDataUrl(file, 360, 0.7)]);
       } catch {
-        flash("I couldn't open that file. Try a JPG or PNG photo or screenshot.");
-        settle("error", 1800);
-        return;
+        // Chrome and Edge on Windows can't open iPhone HEIC photos.
+        return explain(
+          problem === "heic"
+            ? "Тази снимка е във формат HEIC (от iPhone) и браузърът не може да я отвори. На iPhone избери Настройки → Камера → Формати → „Най-съвместим“, или направи екранна снимка и ми я изпрати."
+            : "Не успях да отворя този файл. Опитай с JPG или PNG снимка или екранна снимка.",
+        );
       }
-      pushMessage({ role: "user", text: note?.trim() || "Here's my schedule. Can you put it in my calendar?", via: "text", images: [thumb] });
+      const note = req.note?.trim() || undefined;
+      const purpose = req.purpose ?? "any";
+      const fallbackText = purpose === "schedule" ? "Ето моя график. Добави го в календара ми." : purpose === "look" ? "Как изглеждам?" : req.asked ? "Ето." : "Виж тази снимка.";
+      pushMessage({ role: "user", text: note ?? fallbackText, via: "text", images: [thumb] });
       if (settleTimer.current) clearTimeout(settleTimer.current);
       setActiveMood("processing");
       const now = Date.now();
       try {
-        const res = await api<{ summary: string; blocks: ImportedBlock[] }>("/pip/read-schedule", {
+        const res = await api<{ topic: string; reply: string; summary: string; suggestions: string[]; blocks: ImportedBlock[] }>("/pip/photo", {
           method: "POST",
-          json: { image, today: dateKey(now), weekday: new Date(now).getDay(), note: note?.trim() || undefined },
+          json: { image, today: dateKey(now), weekday: new Date(now).getDay(), note, purpose, asked: req.asked?.slice(0, 120), context: contextFor(getState()) },
         });
         const blocks = res.blocks ?? [];
-        if (!blocks.length) {
-          const text = "I couldn't find any times in that picture. A sharper, straight-on photo helps, or just tell me the times.";
-          pushMessage({ role: "pip", text });
-          await say(text, "concern");
-          return;
+        const cards: AssistantCard[] = [];
+        let text = res.reply?.trim() ?? "";
+        if (blocks.length) {
+          const weekly = blocks.some((b) => b.weekdays?.length);
+          text ||= `Открих ${blocks.length} ${blocks.length === 1 ? "блок" : "блока"}${weekly ? ", които се повтарят всяка седмица" : ""}.`;
+          text += " Махни отметката от това, което не искаш, и ги добави.";
+          cards.push({ type: "import", summary: res.summary, blocks });
+        } else if (!text) {
+          text =
+            purpose === "schedule"
+              ? "Не открих часове на тази снимка. По-ясна снимка, направена право отпред, помага. Или просто ми кажи часовете."
+              : "Не успях да разбера какво има на снимката. Кажи ми с какво да помогна?";
         }
-        const weekly = blocks.some((b) => b.weekdays?.length);
-        const text = `I found ${blocks.length} block${blocks.length === 1 ? "" : "s"}${weekly ? " that repeat every week" : ""}. Untick anything you don't want, then add them.`;
-        pushMessage({ role: "pip", text, cards: [{ type: "import", summary: res.summary, blocks }] });
-        await say(text, "success");
+        if (res.suggestions?.length) cards.push({ type: "suggestions", items: res.suggestions });
+        pushMessage({ role: "pip", text, cards: cards.length ? cards : undefined });
+        await say(text, blocks.length || res.topic === "look" ? "success" : purpose === "schedule" ? "concern" : "idle");
       } catch (e) {
         const status = e instanceof ApiError ? e.status : 0;
         const text =
           status === 503
-            ? "Reading photos needs my AI connection, and it isn't set up on this server yet. You can still add blocks yourself in Calendar."
+            ? "За да виждам снимки, ми трябва AI връзката, а тя още не е настроена на сървъра."
             : status === 413
-              ? "That picture is a bit too big for me. Try a screenshot or a smaller photo."
+              ? "Снимката е твърде голяма за мен. Опитай с екранна снимка или по-малка снимка."
               : status === 401
-                ? "Please sign in again so I can read that for you."
-                : "I couldn't read that one just now. Try again in a moment?";
+                ? "Моля, влез отново, за да мога да я видя."
+                : status === 429
+                  ? "Изпрати ми много снимки за кратко. Опитай пак след малко."
+                  : status === 0
+                    ? "Нямам връзка със сървъра. Провери интернета и опитай пак."
+                    : "Не успях да я видя точно сега. Опитай пак след малко?";
         pushMessage({ role: "pip", text });
         settle("error", 2200);
       }
     },
-    [flash, say, settle],
+    [say, settle],
   );
+
+  const openCamera = useCallback((req: PhotoRequest = {}) => {
+    stopSpeaking();
+    setCamera(req);
+  }, []);
+
+  const pickPhoto = useCallback((req?: PhotoRequest) => {
+    pickReq.current = req;
+    fileInput.current?.click();
+  }, []);
 
   const stopListening = useCallback(() => {
     recRef.current?.stop();
@@ -180,7 +226,7 @@ export function PipProvider({ children }: { children: ReactNode }) {
     if (!speechRecognitionSupported()) {
       setPanelOpen(true);
       settle("error", 1800);
-      flash("Voice input isn't available in this browser — type to Pip instead.");
+      flash("Гласовото въвеждане не работи в този браузър. Пиши на Биби вместо това.");
       return;
     }
     setInterim("");
@@ -192,8 +238,8 @@ export function PipProvider({ children }: { children: ReactNode }) {
         void sendRef.current(t, "voice");
       },
       onError: (err) => {
-        if (err === "not-allowed" || err === "service-not-allowed") flash("Microphone access is blocked. You can allow it in your browser settings.");
-        else if (err !== "no-speech" && err !== "aborted") flash("I couldn't hear that clearly. Try again?");
+        if (err === "not-allowed" || err === "service-not-allowed") flash("Достъпът до микрофона е блокиран. Можеш да го разрешиш в настройките на браузъра.");
+        else if (err !== "no-speech" && err !== "aborted") flash("Не те чух добре. Опитай пак?");
       },
       onEnd: () => {
         micRef.current?.stop();
@@ -236,36 +282,89 @@ export function PipProvider({ children }: { children: ReactNode }) {
       send,
       say,
       sendImage,
+      openCamera,
+      pickPhoto,
       startListening,
       stopListening,
       toggleListening,
       setAmbientMood: setAmbient,
     }),
-    [mood, amplitude, listening, interim, panelOpen, notice, send, say, sendImage, startListening, stopListening, toggleListening],
+    [mood, amplitude, listening, interim, panelOpen, notice, send, say, sendImage, openCamera, pickPhoto, startListening, stopListening, toggleListening],
   );
 
-  return <PipContext.Provider value={value}>{children}</PipContext.Provider>;
+  return (
+    <PipContext.Provider value={value}>
+      {children}
+      <input
+        ref={fileInput}
+        type="file"
+        accept="image/*,.heic,.heif,.pdf"
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden
+        onChange={(e) => {
+          const file = e.target.files?.[0];
+          e.target.value = "";
+          if (file) void sendImage(file, pickReq.current);
+        }}
+      />
+      <CameraCapture
+        request={camera}
+        onClose={() => setCamera(null)}
+        onCapture={(file, note) => {
+          const req = camera ?? {};
+          setCamera(null);
+          void sendImage(file, { ...req, note: note || req.note });
+        }}
+        onPickInstead={() => {
+          const req = camera ?? {};
+          setCamera(null);
+          pickPhoto(req);
+        }}
+      />
+    </PipContext.Provider>
+  );
 }
 
 /* ---------------- Hosted LLM for open-ended chat (OpenRouter via the backend) ---------------- */
 
 let llmAvailable: boolean | null = null;
 
-async function askLlm(text: string, s: ReturnType<typeof getState>): Promise<string | null> {
-  if (llmAvailable === false) return null;
-  const history = s.chat.slice(-10).map((m) => ({ role: m.role === "user" ? "user" : "assistant", content: m.text }));
-  const ctx = [
+/** What Bibi should know right now (time, today's agenda, live routine, preferences), as plain text for the LLM. */
+function contextFor(s: ReturnType<typeof getState>): string {
+  const now = Date.now();
+  const today = dateKey(now);
+  const when = new Date(now).toLocaleString(LOCALE, { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false });
+  const agenda = s.profile
+    ? blocksOn(today, s.calendar ?? [], s.events, s.routines, s.profile)
+        .filter((b) => b.end > now)
+        .slice(0, 8)
+        .map((b) => `${fmtHM(b.start)}–${fmtHM(b.end)} ${b.type === "item" ? b.item.title : b.type === "prep" ? `подготовка за ${b.event.title}` : b.event.title}`)
+    : [];
+  const live = s.session && !s.session.completedAt ? s.session : null;
+  const step = live?.activities.find((a) => a.status === "active");
+  return [
+    `The user's local date and time right now: ${when} (time zone ${localTimeZone()}).`,
     s.profile ? `User's name: ${s.profile.name}. Coaching tone: ${s.profile.coachTone}.` : "",
-    s.session && !s.session.completedAt ? `They are in a live routine for "${s.session.title}".` : "",
+    agenda.length ? `Still ahead today in their calendar: ${agenda.join("; ")}.` : "Nothing else is in their calendar for today.",
+    live ? `They are in a live routine for "${live.title}", leaving at ${fmtHM(live.leaveAt)}${step ? `; current step: ${step.label}` : ""}.` : "",
     s.memories.length ? `Known preferences: ${s.memories.slice(0, 8).map((m) => m.text).join("; ")}.` : "",
-    "If they want to plan or change a routine, suggest phrasing like \"dinner at 8\" or \"5 more minutes for hair\".",
   ]
     .filter(Boolean)
     .join(" ");
+}
+
+async function askLlm(text: string, s: ReturnType<typeof getState>): Promise<{ text: string; askPhoto?: string } | null> {
+  if (llmAvailable === false) return null;
+  // The new message is already in the chat; send it once, as the last turn.
+  const past = s.chat.at(-1)?.role === "user" && s.chat.at(-1)?.text === text ? s.chat.slice(0, -1) : s.chat;
+  const history = past.slice(-10).map((m) => ({ role: m.role === "user" ? "user" : "assistant", content: m.images?.length ? `[изпрати снимка] ${m.text}` : m.text }));
+  const ctx = `${contextFor(s)} If they want to plan or change a routine, suggest phrasing like "вечеря в 20:00" or "още 5 минути за косата".`;
   try {
-    const res = await api<{ text: string }>("/pip/chat", { method: "POST", json: { messages: [...history, { role: "user", content: text }], context: ctx } });
+    const res = await api<{ text: string; askPhoto?: string }>("/pip/chat", { method: "POST", json: { messages: [...history, { role: "user", content: text }], context: ctx } });
     llmAvailable = true;
-    return res.text?.trim() || null;
+    const reply = res.text?.trim();
+    return reply ? { text: reply, askPhoto: res.askPhoto?.trim() || undefined } : null;
   } catch (e) {
     if (e instanceof ApiError && (e.status === 503 || e.status === 404)) llmAvailable = false;
     return null;

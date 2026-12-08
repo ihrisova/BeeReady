@@ -14,7 +14,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 
 BeeReady is a voice-first personal preparation assistant. It helps people get ready for events (work, dates, dinners, the gym, school runs) through natural conversation, a personalised schedule worked out backwards from when they need to leave, and calm real-time guidance while they get ready.
 
-The assistant is a bee mascot called **Pip**. Pip is the product's interface, not just a logo. It listens, thinks, speaks, celebrates and reacts to schedule changes.
+The assistant is a bee mascot called **Биби (Bibi)**, formerly Pip (code identifiers such as `PipProvider` keep the old name). Bibi is the product's interface, not just a logo. It listens, thinks, speaks, celebrates and reacts to schedule changes.
 
 Intended users: everyday consumers who lose track of time while getting ready (hair, make-up, outfits, packing), especially when attention is on a mirror rather than a screen.
 
@@ -50,6 +50,7 @@ Intended users: everyday consumers who lose track of time while getting ready (h
 - Commands: `npm run dev` (frontend, port 3000), `npm run db:up` (Postgres in Docker, port 5433), `npm run api` (NestJS, port 4000), `npm run build`, `npm run lint`. Backend: `cd server && npm run build`. Pitch deck (separate project, keep it out of the app bundle): `cd presentation && npm run dev` (port 5180) / `npm run build` (single-file `dist/index.html`).
 - Secrets (OpenRouter, ElevenLabs, JWT, admin bootstrap) live in `server/.env` only. Document names, never values.
 - Design tokens live in [src/app/globals.css](src/app/globals.css). Use the tokens, the `surface-1/2/3` classes, `.btn-honey` and `.display` instead of ad-hoc colours or fonts. **The app is themeable** (`data-palette` × light/dark; default theme "Blossom"): never hard-code a theme colour, use role tokens such as `text-on-honey`, `bg-scrim/30`. See [themes and mascots](knowledge-base/design/themes.md).
+- Language (user, 2026-12-08): the app is **Bulgarian**. Write all new UI copy, Bibi's replies and errors in Bulgarian; use `bg-BG` dates and the 24-hour clock; gendered forms via `g()` in [src/lib/i18n.ts](src/lib/i18n.ts). Fonts must include Cyrillic.
 - Design (user feedback, v3): the app must read as a calm, polished productivity app for women, not a learning app. Blossom palette from the user's references is Theme 1.
 - Mascot: [src/components/mascot/BeeMascot.tsx](src/components/mascot/BeeMascot.tsx). States: idle, listening, processing, speaking, success, concern, error, sleeping. Skins (Bumble, Petal, Honey) are defined in [src/lib/themes.ts](src/lib/themes.ts).
 - App state is a client-side store ([src/lib/store.ts](src/lib/store.ts)) cached in `localStorage` and synced per user to Postgres via [src/lib/auth.ts](src/lib/auth.ts).

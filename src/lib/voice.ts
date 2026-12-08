@@ -1,6 +1,10 @@
 "use client";
 
 import type { MotionValue } from "motion/react";
+import { getState } from "./store";
+
+/** Pip listens and speaks in Bulgarian. */
+const SPEECH_LANG = "bg-BG";
 
 /* ---------------- Microphone amplitude ---------------- */
 
@@ -76,7 +80,7 @@ export function createRecognizer(handlers: {
   const w = window as unknown as { SpeechRecognition?: new () => RecognitionLike; webkitSpeechRecognition?: new () => RecognitionLike };
   const Ctor = w.SpeechRecognition ?? w.webkitSpeechRecognition!;
   const rec = new Ctor();
-  rec.lang = navigator.language || "en-GB";
+  rec.lang = SPEECH_LANG;
   rec.interimResults = true;
   rec.continuous = false;
   let finalText = "";
@@ -107,11 +111,12 @@ let ttsUnavailable = false;
  * (mouth follows the real waveform); otherwise falls back to the browser's
  * speech synthesis with Pip's simulated mouth movement.
  */
-export async function speak(text: string, amplitude: MotionValue<number> | null, opts: { onStart?: () => void } = {}): Promise<void> {
+export async function speak(text: string, amplitude: MotionValue<number> | null, opts: { onStart?: () => void; voiceId?: string } = {}): Promise<void> {
   stopSpeaking();
   if (!ttsUnavailable) {
     try {
-      const res = await fetch("/api/tts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text }) });
+      const voiceId = opts.voiceId ?? getState().settings.voiceId;
+      const res = await fetch("/api/tts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: text.slice(0, 600), ...(voiceId ? { voiceId } : {}) }) });
       if (res.status === 204 || res.status === 501) ttsUnavailable = true;
       else if (res.ok) {
         const blob = await res.blob();
@@ -125,9 +130,10 @@ export async function speak(text: string, amplitude: MotionValue<number> | null,
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
   await new Promise<void>((resolve) => {
     const u = new SpeechSynthesisUtterance(text);
+    u.lang = SPEECH_LANG;
     u.rate = 1.03;
     u.pitch = 1.08;
-    const preferred = window.speechSynthesis.getVoices().find((v) => /Samantha|Google UK English Female|Serena|Karen|Moira|Female/i.test(v.name));
+    const preferred = window.speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith("bg"));
     if (preferred) u.voice = preferred;
     u.onstart = () => opts.onStart?.();
     u.onend = () => resolve();
@@ -171,6 +177,12 @@ async function playWithAnalyser(url: string, amplitude: MotionValue<number> | nu
   void ctx?.close();
   URL.revokeObjectURL(url);
   currentAudio = null;
+}
+
+/** Play a short sample of a voice (Profile's voice picker). Resolves when it ends. */
+export async function previewVoice(text: string, voiceId: string): Promise<void> {
+  ttsUnavailable = false;
+  await speak(text, null, { voiceId });
 }
 
 export function stopSpeaking() {

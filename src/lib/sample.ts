@@ -17,14 +17,14 @@ export function sampleHistory(profile: Profile, now: number): HistoryEntry[] {
   };
   const drift: Partial<Record<ActivityKind, number>> = { hair: 0.45, makeup: 0.3, outfit: 0.4, breakfast: -0.1, shower: 0.08 };
   const templates: { title: string; occasion: Occasion; kinds: ActivityKind[] }[] = [
-    { title: "Work morning", occasion: "work", kinds: ["shower", "outfit", "breakfast", "coffee", "pack"] },
-    { title: "Dinner with friends", occasion: "dinner", kinds: ["shower", "makeup", "hair", "outfit"] },
-    { title: "Work morning", occasion: "work", kinds: ["shower", "hair", "outfit", "coffee", "pack"] },
-    { title: "Gym before work", occasion: "gym", kinds: ["outfit", "coffee", "pack"] },
-    { title: "Date night", occasion: "date", kinds: ["shower", "skincare", "makeup", "hair", "outfit"] },
-    { title: "Work morning", occasion: "work", kinds: ["shower", "outfit", "breakfast", "pack"] },
-    { title: "Birthday drinks", occasion: "party", kinds: ["shower", "makeup", "hair", "outfit"] },
-    { title: "Work morning", occasion: "work", kinds: ["shower", "hair", "outfit", "breakfast", "coffee"] },
+    { title: "Работна сутрин", occasion: "work", kinds: ["shower", "outfit", "breakfast", "coffee", "pack"] },
+    { title: "Вечеря с приятели", occasion: "dinner", kinds: ["shower", "makeup", "hair", "outfit"] },
+    { title: "Работна сутрин", occasion: "work", kinds: ["shower", "hair", "outfit", "coffee", "pack"] },
+    { title: "Фитнес преди работа", occasion: "gym", kinds: ["outfit", "coffee", "pack"] },
+    { title: "Вечер на среща", occasion: "date", kinds: ["shower", "skincare", "makeup", "hair", "outfit"] },
+    { title: "Работна сутрин", occasion: "work", kinds: ["shower", "outfit", "breakfast", "pack"] },
+    { title: "Рожден ден", occasion: "party", kinds: ["shower", "makeup", "hair", "outfit"] },
+    { title: "Работна сутрин", occasion: "work", kinds: ["shower", "hair", "outfit", "breakfast", "coffee"] },
   ];
   const allowed = new Set(profile.activities.map((a) => a.kind));
   return templates.map((t, i) => {

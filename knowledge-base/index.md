@@ -11,7 +11,7 @@ Map of maintained project knowledge for BeeReady.
 
 - [Product brief](product/brief.md) — the user's requirements, the experiences they map to, and what's out of scope.
 - [Smart onboarding](product/onboarding.md) — the adaptive question flow and what it produces.
-- [Pitch deck](product/pitch-deck.md) — the standalone animated Bulgarian presentation in `presentation/` and its PowerPoint export.
+- [Pitch deck](product/pitch-deck.md) — the simple 5-slide Bulgarian presentation in `presentation/`.
 
 ## Design
 

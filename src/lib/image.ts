@@ -23,6 +23,26 @@ async function loadBitmap(file: Blob): Promise<ImageBitmap | HTMLImageElement> {
   }
 }
 
+export type ImageProblem = "heic" | "pdf" | "not-image" | "too-big" | "unreadable";
+
+/** Why a picked file can't be sent to Pip, or null when it looks fine. Checked before decoding. */
+export function imageProblem(file: File): ImageProblem | null {
+  const name = file.name.toLowerCase();
+  const type = file.type.toLowerCase();
+  if (type === "application/pdf" || name.endsWith(".pdf")) return "pdf";
+  if (/hei[cf]/.test(type) || /\.hei[cf]$/.test(name)) return "heic";
+  if (type && !type.startsWith("image/")) return "not-image";
+  if (file.size > 40 * 1024 * 1024) return "too-big";
+  return null;
+}
+
+/** First image file in a drop or paste, if any. */
+export function imageFromTransfer(data: DataTransfer | null): File | null {
+  if (!data) return null;
+  for (const f of Array.from(data.files)) if (f.type.startsWith("image/") || /\.(hei[cf]|pdf)$/i.test(f.name) || f.type === "application/pdf") return f;
+  return null;
+}
+
 /** Resize so the longest side is at most `max` px and encode as JPEG. */
 export async function toJpegDataUrl(file: Blob, max: number, quality: number): Promise<string> {
   const src = await loadBitmap(file);

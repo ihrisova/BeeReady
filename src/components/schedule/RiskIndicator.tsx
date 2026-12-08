@@ -4,9 +4,9 @@ import { motion } from "motion/react";
 import type { RiskLevel } from "@/lib/types";
 
 const COPY: Record<RiskLevel, { label: string; color: string; ink: string }> = {
-  calm: { label: "On track", color: "var(--sage)", ink: "var(--sage-ink)" },
-  tight: { label: "Tight", color: "var(--honey)", ink: "var(--amber-ink)" },
-  late: { label: "Running late", color: "var(--clay)", ink: "var(--clay-ink)" },
+  calm: { label: "В график", color: "var(--sage)", ink: "var(--sage-ink)" },
+  tight: { label: "На косъм", color: "var(--honey)", ink: "var(--amber-ink)" },
+  late: { label: "Закъсняваш", color: "var(--clay)", ink: "var(--clay-ink)" },
 };
 
 /**

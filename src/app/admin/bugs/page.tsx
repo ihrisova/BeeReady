@@ -20,25 +20,25 @@ export default function BugsPage() {
 
   return (
     <div>
-      <PageHeader title="Bug reports" subtitle="Triage what people tell us. Notes are shown to the reporter." />
+      <PageHeader title="Сигнали за грешки" subtitle="Подреди какво ни казват хората. Бележките се показват на подателя." />
       <div className="mb-4 flex flex-wrap gap-3">
         <Select<StatusFilter>
-          label="Status"
+          label="Статус"
           value={status}
           onChange={(v) => {
             setStatus(v);
             setPage(1);
           }}
-          options={[["", "All"], ["open", "Open"], ["in_progress", "In progress"], ["resolved", "Resolved"], ["wont_fix", "Won't fix"]]}
+          options={[["", "Всички"], ["open", "Отворени"], ["in_progress", "В работа"], ["resolved", "Оправени"], ["wont_fix", "Няма да се оправят"]]}
         />
         <Select<SeverityFilter>
-          label="Severity"
+          label="Сериозност"
           value={severity}
           onChange={(v) => {
             setSeverity(v);
             setPage(1);
           }}
-          options={[["", "Any"], ["high", "Blocking"], ["medium", "Annoying"], ["low", "Small"]]}
+          options={[["", "Всякаква"], ["high", "Блокира"], ["medium", "Дразнещо"], ["low", "Дребно"]]}
         />
       </div>
       {error && <ErrorNote message={error} onRetry={reload} />}
@@ -48,7 +48,7 @@ export default function BugsPage() {
         ))}
         {data?.items.length === 0 && (
           <Card>
-            <p className="py-6 text-center text-ink-3">No reports here. Nice.</p>
+            <p className="py-6 text-center text-ink-3">Няма сигнали тук. Супер.</p>
           </Card>
         )}
       </div>
@@ -70,7 +70,7 @@ function BugRow({ bug, open, onToggle, onChanged }: { bug: AdminBug; open: boole
       await api(`/admin/bugs/${bug.id}`, { method: "PATCH", json: body });
       onChanged();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : "Couldn't save");
+      setErr(e instanceof Error ? e.message : "Не успях да запазя");
     } finally {
       setBusy(false);
     }
@@ -82,10 +82,10 @@ function BugRow({ bug, open, onToggle, onChanged }: { bug: AdminBug; open: boole
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <p className="font-semibold">{bug.title}</p>
-            <Pill className={SEVERITY_TONE[bug.severity]}>{bug.severity === "high" ? "Blocking" : bug.severity === "medium" ? "Annoying" : "Small"}</Pill>
+            <Pill className={SEVERITY_TONE[bug.severity]}>{bug.severity === "high" ? "Блокира" : bug.severity === "medium" ? "Дразнещо" : "Дребно"}</Pill>
           </div>
           <p className="mt-0.5 text-[13px] text-ink-3">
-            {bug.reporter ? bug.reporter.name : "Deleted user"} · {ago(bug.createdAt)}
+            {bug.reporter ? bug.reporter.name : "Изтрит потребител"} · {ago(bug.createdAt)}
             {bug.page ? ` · ${bug.page}` : ""}
           </p>
         </div>
@@ -97,7 +97,7 @@ function BugRow({ bug, open, onToggle, onChanged }: { bug: AdminBug; open: boole
           <p className="whitespace-pre-wrap text-[14.5px] leading-relaxed text-ink">{bug.description}</p>
           <dl className="mt-4 grid gap-1 text-[12.5px] text-ink-3 sm:grid-cols-2">
             <div>
-              <dt className="inline font-semibold">Reporter: </dt>
+              <dt className="inline font-semibold">Подател: </dt>
               <dd className="inline">
                 {bug.reporter ? (
                   <Link href={`/admin/users?open=${bug.reporter.id}`} className="underline">
@@ -109,12 +109,12 @@ function BugRow({ bug, open, onToggle, onChanged }: { bug: AdminBug; open: boole
               </dd>
             </div>
             <div className="truncate" title={bug.userAgent ?? ""}>
-              <dt className="inline font-semibold">Browser: </dt>
+              <dt className="inline font-semibold">Браузър: </dt>
               <dd className="inline">{bug.userAgent ?? "unknown"}</dd>
             </div>
           </dl>
           <div className="mt-4 flex flex-wrap items-center gap-2">
-            <span className="text-[13px] text-ink-3">Set status:</span>
+            <span className="text-[13px] text-ink-3">Статус:</span>
             {(Object.keys(STATUS_LABEL) as AdminBug["status"][]).map((s) => (
               <button
                 key={s}
@@ -127,32 +127,32 @@ function BugRow({ bug, open, onToggle, onChanged }: { bug: AdminBug; open: boole
             ))}
           </div>
           <label htmlFor={`note-${bug.id}`} className="mt-4 block text-[13px] font-semibold">
-            Note to the reporter
+            Бележка към подателя
           </label>
           <textarea
             id={`note-${bug.id}`}
             value={note}
             onChange={(e) => setNote(e.target.value)}
             rows={2}
-            placeholder="e.g. Thanks! Fixed in the next update."
+            placeholder="напр. Благодаря! Оправено в следващата версия."
             className="mt-1.5 w-full rounded-2xl border border-line-strong bg-card px-3.5 py-2.5 text-[14px] focus:border-ink focus:outline-none focus:ring-4 focus:ring-honey-soft"
           />
           {err && <ErrorNote message={err} />}
           <div className="mt-3 flex justify-between gap-2">
             <Button size="sm" variant="ghost" className="text-clay-ink" onClick={() => setConfirm(true)} disabled={busy}>
-              Delete
+              Изтрий
             </Button>
             <Button size="sm" variant="honey" disabled={busy || note === (bug.adminNote ?? "")} onClick={() => save({ adminNote: note })}>
-              Save note
+              Запази бележката
             </Button>
           </div>
         </div>
       )}
       <ConfirmDialog
         open={confirm}
-        title="Delete this report?"
-        body="It disappears for the reporter too. This can't be undone."
-        confirmLabel="Delete report"
+        title="Да изтрия ли сигнала?"
+        body="Изчезва и за подателя. Не може да се отмени."
+        confirmLabel="Изтрий сигнала"
         onCancel={() => setConfirm(false)}
         onConfirm={async () => {
           setConfirm(false);

@@ -6,7 +6,7 @@ import { completeCurrent, plausibleActual, rebalance, sessionToHistory, startSes
 import { track } from "./auth";
 import { getState, setState } from "./store";
 import { MIN, uid } from "./time";
-import type { ActiveSession, ActivityTemplate, CalendarItem, ChatMessage, Memory, MemoryCategory, Occasion, PlannedEvent, Profile, Routine } from "./types";
+import type { ActiveSession, ActivityTemplate, CalendarItem, ChatMessage, ChatThread, Memory, MemoryCategory, Occasion, PlannedEvent, Profile, Routine } from "./types";
 
 export function completeOnboarding(profile: Profile, memories: Omit<Memory, "id" | "createdAt">[], now: number) {
   const routines: Routine[] = profile.prepFor.slice(0, 4).map((o) => ({
@@ -23,6 +23,7 @@ export function completeOnboarding(profile: Profile, memories: Omit<Memory, "id"
     history: sampleHistory(profile, now),
     memories: memories.map((m) => ({ ...m, id: uid("mem"), createdAt: now })),
     chat: [],
+    chatHistory: [],
   });
 }
 
@@ -101,7 +102,7 @@ export function completeStep(): { session: ActiveSession; rebalanced: boolean } 
     if (r) {
       const done = s.activities.find((a) => a.status === "active");
       const over = done?.startedAt ? Math.round((now - done.startedAt) / MIN - done.minutes) : 0;
-      r.change.reason = over > 0 ? `${done?.label} ran ${over} min over, so I trimmed what's left to keep you on time.` : r.change.reason;
+      r.change.reason = over > 0 ? `${done?.label} отне ${over} мин повече, затова съкратих оставащото, за да си навреме.` : r.change.reason;
       next = r.session;
       rebalanced = true;
     }
@@ -128,7 +129,7 @@ export function finishSession() {
       if (Math.abs(act.actual - act.planned) >= 4) {
         learned.push({
           id: uid("mem"),
-          text: `${act.label} tends to take you about ${act.actual} min, not ${act.planned}.`,
+          text: `${act.label} обикновено ти отнема около ${act.actual} мин, а не ${act.planned}.`,
           category: "timing",
           source: "learned",
           createdAt: now,
@@ -173,6 +174,48 @@ export function patchMessage(id: string, patch: (m: ChatMessage) => ChatMessage)
   setState((s) => ({ chat: s.chat.map((m) => (m.id === id ? patch(m) : m)) }));
 }
 
+/** Title for an archived chat: the person's first message, shortened. */
+function threadTitle(chat: ChatMessage[]): string {
+  const first = chat.find((m) => m.role === "user")?.text ?? chat[0]?.text ?? "Разговор";
+  const t = first.replace(/\s+/g, " ").trim();
+  return t.length > 60 ? `${t.slice(0, 57).trimEnd()}…` : t;
+}
+
+function archive(chat: ChatMessage[]): ChatThread | null {
+  if (!chat.some((m) => m.role === "user")) return null;
+  return {
+    id: uid("thr"),
+    title: threadTitle(chat),
+    startedAt: chat[0].at,
+    updatedAt: chat[chat.length - 1].at,
+    messages: chat.map((m) => (m.images ? { ...m, images: undefined } : m)),
+  };
+}
+
+/** Start a new conversation; the current one is kept in chat history. */
+export function newChat() {
+  setState((s) => {
+    const t = archive(s.chat);
+    return { chat: [], chatHistory: t ? [t, ...s.chatHistory].slice(0, 30) : s.chatHistory };
+  });
+}
+
+/** Re-open an earlier conversation. The current one goes into history first. */
+export function openChat(id: string) {
+  setState((s) => {
+    const pick = s.chatHistory.find((t) => t.id === id);
+    if (!pick) return {};
+    const current = archive(s.chat);
+    const rest = s.chatHistory.filter((t) => t.id !== id);
+    return { chat: pick.messages, chatHistory: current ? [current, ...rest].slice(0, 30) : rest };
+  });
+}
+
+export function deleteChat(id: string) {
+  setState((s) => ({ chatHistory: s.chatHistory.filter((t) => t.id !== id) }));
+}
+
+/** Clear the current conversation without keeping it. */
 export function clearChat() {
   setState({ chat: [] });
 }

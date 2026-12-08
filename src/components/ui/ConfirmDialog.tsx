@@ -10,7 +10,7 @@ export function ConfirmDialog({
   title,
   body,
   confirmLabel,
-  cancelLabel = "Keep going",
+  cancelLabel = "Продължи",
   onConfirm,
   onCancel,
 }: {

@@ -24,9 +24,9 @@ const Ctx = createContext<{ openReport: () => void }>({ openReport: () => {} });
 export const useBugReport = () => useContext(Ctx);
 
 const SEVERITY: { id: Severity; label: string; hint: string }[] = [
-  { id: "low", label: "Small", hint: "Looks off" },
-  { id: "medium", label: "Annoying", hint: "Gets in the way" },
-  { id: "high", label: "Blocking", hint: "Can't continue" },
+  { id: "low", label: "Дребно", hint: "Изглежда странно" },
+  { id: "medium", label: "Дразнещо", hint: "Пречи" },
+  { id: "high", label: "Блокира", hint: "Не мога да продължа" },
 ];
 
 /** App-wide "Report a bug" sheet. Sends the page and browser along with the report. */
@@ -67,7 +67,7 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
       await api("/bugs", { method: "POST", json: { title: title.trim(), description: description.trim(), severity, page: path, userAgent: navigator.userAgent } });
       setState("sent");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Couldn't send that.");
+      setError(err instanceof Error ? err.message : "Не успях да го изпратя.");
       setState("idle");
     }
   };
@@ -85,18 +85,18 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
         transition={{ type: "spring", stiffness: 300, damping: 32 }}
         className="surface-3 relative max-h-[92dvh] w-full max-w-[520px] overflow-y-auto rounded-t-[28px] p-6 sm:rounded-[28px] sm:p-8"
       >
-        <IconButton label="Close" variant="ghost" className="absolute right-4 top-4 size-9" onClick={onClose}>
+        <IconButton label="Затвори" variant="ghost" className="absolute right-4 top-4 size-9" onClick={onClose}>
           <X className="size-4.5" />
         </IconButton>
         {state === "sent" ? (
           <div className="flex flex-col items-center py-6 text-center">
             <BeeMascot state="success" size={110} />
             <h2 id="bug-title" className="display mt-4 text-[28px] leading-none">
-              Thanks, got it!
+              Благодаря, получих го!
             </h2>
-            <p className="mt-2 max-w-[22rem] text-ink-2">Your report is with the team. You can follow its status under You → Your bug reports.</p>
+            <p className="mt-2 max-w-[22rem] text-ink-2">Сигналът ти е при екипа. Можеш да следиш статуса му в Ти → Твоите сигнали за грешки.</p>
             <Button variant="honey" className="mt-6" onClick={onClose} icon={<Check className="size-4.5" />}>
-              Done
+              Готово
             </Button>
           </div>
         ) : (
@@ -107,24 +107,24 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
               </span>
               <div>
                 <h2 id="bug-title" className="display text-[26px] leading-none">
-                  Report a bug
+                  Съобщи за грешка
                 </h2>
                 <p className="mt-1 text-[13px] text-ink-3">We&apos;ll include the page you&apos;re on ({path}) and your browser.</p>
               </div>
             </div>
             <label htmlFor="bug-t" className="mt-6 block text-[14px] font-semibold">
-              What went wrong?
+              Какво се обърка?
             </label>
             <input
               id="bug-t"
               value={title}
               maxLength={140}
               onChange={(e) => setTitle(e.target.value)}
-              placeholder="e.g. Pip skipped my hair step"
+              placeholder="напр. Биби пропусна стъпката за косата"
               className="mt-1.5 h-12 w-full rounded-2xl border border-line-strong bg-card px-4 text-[16px] focus:border-ink focus:outline-none focus:ring-4 focus:ring-honey-soft"
             />
             <label htmlFor="bug-d" className="mt-4 block text-[14px] font-semibold">
-              What did you expect, and what happened?
+              Какво очакваше и какво се случи?
             </label>
             <textarea
               id="bug-d"
@@ -132,16 +132,16 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
               maxLength={5000}
               onChange={(e) => setDescription(e.target.value)}
               rows={5}
-              placeholder="Steps to reproduce help a lot."
+              placeholder="Стъпките, с които се получава, помагат много."
               className="mt-1.5 w-full resize-y rounded-2xl border border-line-strong bg-card px-4 py-3 text-[15px] focus:border-ink focus:outline-none focus:ring-4 focus:ring-honey-soft"
             />
             {!valid && (title || description) && (
               <p className="mt-1.5 text-[13px] text-ink-3">
-                {title.trim().length < 3 ? "Give it a short title (3+ characters)." : `A few more words, please (${Math.max(0, 10 - description.trim().length)} more characters).`}
+                {title.trim().length < 3 ? "Дай кратко заглавие (поне 3 символа)." : `Още няколко думи, моля (още ${Math.max(0, 10 - description.trim().length)} символа).`}
               </p>
             )}
             <fieldset className="mt-4">
-              <legend className="text-[14px] font-semibold">How bad is it?</legend>
+              <legend className="text-[14px] font-semibold">Колко е сериозно?</legend>
               <div className="mt-2 grid grid-cols-3 gap-2">
                 {SEVERITY.map((s) => (
                   <label key={s.id} className={`cursor-pointer rounded-2xl border px-3 py-2.5 text-center transition ${severity === s.id ? "border-ink bg-honey-soft" : "border-line-strong bg-card hover:bg-paper-2"}`}>
@@ -159,10 +159,10 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
             )}
             <div className="mt-6 flex justify-end gap-2">
               <Button type="button" variant="ghost" onClick={onClose}>
-                Cancel
+                Отказ
               </Button>
               <Button type="submit" variant="honey" disabled={!valid || state === "sending"}>
-                {state === "sending" ? "Sending…" : "Send report"}
+                {state === "sending" ? "Изпращане…" : "Изпрати сигнала"}
               </Button>
             </div>
           </form>
@@ -172,7 +172,7 @@ function BugReportDialog({ onClose }: { onClose: () => void }) {
   );
 }
 
-const STATUS_LABEL: Record<BugReportItem["status"], string> = { open: "Open", in_progress: "Being looked at", resolved: "Fixed", wont_fix: "Won't fix" };
+const STATUS_LABEL: Record<BugReportItem["status"], string> = { open: "Отворен", in_progress: "Преглежда се", resolved: "Оправен", wont_fix: "Няма да се оправя" };
 const STATUS_TONE: Record<BugReportItem["status"], string> = {
   open: "bg-paper-3 text-ink-2",
   in_progress: "bg-mist/40 text-mist-ink",
@@ -196,9 +196,9 @@ export function MyBugReports() {
   return (
     <div>
       {items === null ? (
-        <p className="py-4 text-[14px] text-ink-3">Loading…</p>
+        <p className="py-4 text-[14px] text-ink-3">Зареждане…</p>
       ) : items.length === 0 ? (
-        <p className="py-4 text-[14px] text-ink-3">No reports yet. If something feels off, tell us.</p>
+        <p className="py-4 text-[14px] text-ink-3">Още няма сигнали. Ако нещо не е наред, кажи ни.</p>
       ) : (
         <ul className="divide-y divide-line">
           {items.map((b) => (
@@ -207,14 +207,14 @@ export function MyBugReports() {
                 <p className="font-semibold">{b.title}</p>
                 <span className={`shrink-0 rounded-full px-2.5 py-0.5 text-[12px] font-semibold ${STATUS_TONE[b.status]}`}>{STATUS_LABEL[b.status]}</span>
               </div>
-              <p className="mt-0.5 text-[13px] text-ink-3">{new Date(b.createdAt).toLocaleDateString(undefined, { day: "numeric", month: "short" })}</p>
+              <p className="mt-0.5 text-[13px] text-ink-3">{new Date(b.createdAt).toLocaleDateString("bg-BG", { day: "numeric", month: "short" })}</p>
               {b.adminNote && <p className="mt-1.5 rounded-xl bg-paper-2 px-3 py-2 text-[13.5px] text-ink-2">Team: {b.adminNote}</p>}
             </li>
           ))}
         </ul>
       )}
       <Button variant="outline" size="sm" className="mt-3" icon={<Bug className="size-4" />} onClick={openReport}>
-        Report a bug
+        Съобщи за грешка
       </Button>
     </div>
   );

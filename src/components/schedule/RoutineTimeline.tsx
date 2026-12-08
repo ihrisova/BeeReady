@@ -56,7 +56,7 @@ export function RoutineTimeline({
             <span className="w-[6px] rounded-full border border-dashed border-line-strong" style={{ minHeight: Math.max(18, bufferMinutes * unit) }} />
           </span>
           <span className="flex items-baseline justify-between gap-3 pb-2 text-[14px] text-ink-3">
-            <span>Breathing room</span>
+            <span>Резервно време</span>
             <span className="tabular text-[13px]">{bufferMinutes} min</span>
           </span>
         </li>
@@ -69,7 +69,7 @@ export function RoutineTimeline({
         <span className="flex justify-center">
           <span className="size-3 rounded-full bg-ink ring-4 ring-honey/40" />
         </span>
-        <span className="text-[15px] font-semibold">Out the door</span>
+        <span className="text-[15px] font-semibold">Излизане</span>
       </li>
     </ol>
   );

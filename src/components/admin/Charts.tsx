@@ -17,14 +17,14 @@ function niceMax(v: number) {
   const n = v / pow;
   return (n <= 2 ? 2 : n <= 5 ? 5 : 10) * pow;
 }
-const fmtDay = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString(undefined, { day: "numeric", month: "short", timeZone: "UTC" });
+const fmtDay = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("bg-BG", { day: "numeric", month: "short", timeZone: "UTC" });
 
 /**
  * One-series daily chart (bars or line+area) in honey, with a recessive grid,
  * a per-day hover target and a tooltip. Single series → no legend; the card
  * title names it. A hidden table gives screen readers the numbers.
  */
-export function DayChart({ data, kind = "bar", unit, label }: { data: DayPoint[]; kind?: "bar" | "line"; unit: string; label: string }) {
+export function DayChart({ data, kind = "bar", unit, label }: { data: DayPoint[]; kind?: "bar" | "line"; unit: [string, string]; label: string }) {
   const id = useId();
   const [hover, setHover] = useState<number | null>(null);
   const max = niceMax(Math.max(0, ...data.map((d) => d.count)));
@@ -100,7 +100,7 @@ export function DayChart({ data, kind = "bar", unit, label }: { data: DayPoint[]
         >
           <p className="text-ink-3">{fmtDay(h.date)}</p>
           <p className="tabular font-semibold text-ink">
-            {h.count} {h.count === 1 ? unit : `${unit}s`}
+            {h.count} {h.count === 1 ? unit[0] : unit[1]}
           </p>
         </div>
       )}
@@ -122,7 +122,7 @@ export function DayChart({ data, kind = "bar", unit, label }: { data: DayPoint[]
 /** Horizontal bars for a short ranked list (one series, values labeled). */
 export function RankBars({ items }: { items: { label: string; value: number }[] }) {
   const max = Math.max(1, ...items.map((i) => i.value));
-  if (!items.length) return <p className="text-[14px] text-ink-3">Nothing yet.</p>;
+  if (!items.length) return <p className="text-[14px] text-ink-3">Още няма нищо.</p>;
   return (
     <ul className="space-y-3">
       {items.map((i) => (

@@ -30,24 +30,24 @@ export interface ThemeDef {
 export const THEMES: ThemeDef[] = [
   {
     id: "blossom",
-    name: "Blossom",
-    blurb: "Blush pink, rose and wine with cherry blossom, bows and little hearts.",
+    name: "Цвят",
+    blurb: "Нежно розово, роза и вино с черешов цвят, панделки и малки сърца.",
     swatches: ["#3F1D30", "#8B6475", "#B8527E", "#D77FA1", "#F9DCE7"],
     mascot: "bumble",
     themeColor: ["#fcf0f4", "#1d1219"],
   },
   {
     id: "honeycomb",
-    name: "Honeycomb",
-    blurb: "Sunny cream, honey and daisies with honeycomb details. Warm, for everyone.",
+    name: "Пчелна пита",
+    blurb: "Слънчев крем, мед и маргаритки с пчелни пити. Топла тема за всеки.",
     swatches: ["#2b2118", "#57473a", "#e39a00", "#ffc21a", "#fff3d9"],
     mascot: "honey",
     themeColor: ["#fffaf0", "#1c1915"],
   },
   {
     id: "grove",
-    name: "Grove",
-    blurb: "Forest green, stone and charcoal with pines, peaks and contour lines.",
+    name: "Гора",
+    blurb: "Горско зелено, камък и графит с борове, върхове и контурни линии.",
     swatches: ["#17201C", "#39463F", "#2F6652", "#8DB8A5", "#DCEBE3"],
     mascot: "honey",
     themeColor: ["#f1f3f0", "#151a17"],
@@ -104,8 +104,8 @@ export interface MascotDef {
 export const MASCOTS: MascotDef[] = [
   {
     id: "bumble",
-    name: "Bumble",
-    blurb: "The BeeReady bee: honey yellow, a wine band and a pink flower on her head.",
+    name: "Бъмбъл",
+    blurb: "Пчеличката на BeeReady: медено жълто, винена лента и розово цвете на главата.",
     skin: {
       ink: "#5a1632",
       body: "#fbb83c",
@@ -126,8 +126,8 @@ export const MASCOTS: MascotDef[] = [
   },
   {
     id: "petal",
-    name: "Petal",
-    blurb: "Blush pink with a plum band and a little crown of flowers.",
+    name: "Венчелистче",
+    blurb: "Нежно розово със сливова лента и малка корона от цветя.",
     skin: {
       ink: "#4e1f3a",
       body: "#f7c6d6",
@@ -148,8 +148,8 @@ export const MASCOTS: MascotDef[] = [
   },
   {
     id: "honey",
-    name: "Honey",
-    blurb: "Sunny honey yellow with cocoa lines. No frills.",
+    name: "Медена",
+    blurb: "Слънчево медено жълто с какаови линии. Без излишни украси.",
     skin: {
       ink: "#3b2716",
       body: "#ffc93d",
@@ -170,8 +170,8 @@ export const MASCOTS: MascotDef[] = [
   },
   {
     id: "kitty",
-    name: "Kitty",
-    blurb: "A cream kitten with mauve tabby marks, a curly tail and a pink bow.",
+    name: "Коте",
+    blurb: "Кремаво коте с лилави ивици, къдрава опашка и розова панделка.",
     skin: {
       species: "cat",
       ink: "#5a1632",

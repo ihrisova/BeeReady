@@ -26,7 +26,7 @@ export function DayRibbon({ now, items, hours = 12 }: { now: number; items: Ribb
   }).filter((t) => t >= now && t <= now + span);
 
   return (
-    <div className="relative pt-7" aria-label="Your next 12 hours">
+    <div className="relative pt-7" aria-label="Следващите ти 12 часа">
       <div className="relative h-11 overflow-hidden rounded-full bg-ink/[0.045] ring-1 ring-inset ring-line">
         {items.map((it, i) => (
           <div key={it.id}>
@@ -57,7 +57,7 @@ export function DayRibbon({ now, items, hours = 12 }: { now: number; items: Ribb
         </div>
       ))}
       <div className="tabular relative mt-2 h-4 text-[11px] text-ink-3">
-        <span className="absolute left-0 font-semibold text-ink">Now</span>
+        <span className="absolute left-0 font-semibold text-ink">Сега</span>
         {ticks.map((t) => {
           const p = clockParts(t);
           return (

@@ -14,18 +14,18 @@ export interface KindMeta {
 }
 
 export const CAL_KIND: Record<CalendarKind, KindMeta> = {
-  class: { label: "Class", tint: 3 },
-  work: { label: "Work", tint: 3 },
-  study: { label: "Study", tint: 1 },
-  workout: { label: "Workout", tint: 3 },
-  meal: { label: "Meal", tint: 4 },
-  free: { label: "Free time", tint: 6 },
-  travel: { label: "Travel", tint: 2 },
-  social: { label: "Social", tint: 1 },
-  appointment: { label: "Appointment", tint: 5 },
-  errand: { label: "Errand", tint: 2 },
-  routine: { label: "Routine", tint: 1 },
-  other: { label: "Other", tint: 6 },
+  class: { label: "Час", tint: 3 },
+  work: { label: "Работа", tint: 3 },
+  study: { label: "Учене", tint: 1 },
+  workout: { label: "Тренировка", tint: 3 },
+  meal: { label: "Хранене", tint: 4 },
+  free: { label: "Свободно", tint: 6 },
+  travel: { label: "Път", tint: 2 },
+  social: { label: "Среща", tint: 1 },
+  appointment: { label: "Час при…", tint: 5 },
+  errand: { label: "Задача", tint: 2 },
+  routine: { label: "Рутина", tint: 1 },
+  other: { label: "Друго", tint: 6 },
 };
 
 export const CAL_KINDS = Object.keys(CAL_KIND) as CalendarKind[];
@@ -167,15 +167,15 @@ export function sampleWeek(todayKey: string): CalendarItem[] {
   const mk = (title: string, kind: CalendarKind, start: string, end: string, repeat: number[], location?: string) =>
     newItem({ title, kind, date: monday, start, end, repeat, location, source: "sample" });
   return [
-    mk("Morning routine", "routine", "07:00", "07:40", [1, 2, 3, 4, 5]),
-    mk("Travel to university", "travel", "08:20", "08:40", [1, 2, 3, 4, 5]),
-    mk("Lectures", "class", "09:00", "12:00", [1, 2, 3, 4, 5], "Main building"),
-    mk("Lunch & free time", "meal", "12:00", "13:00", [1, 2, 3, 4, 5]),
-    mk("Study session", "study", "13:00", "15:00", [1, 3, 5], "Library"),
-    mk("Study mathematics", "study", "15:00", "16:00", [2, 4]),
-    mk("Gym", "workout", "16:20", "17:20", [1, 3, 5]),
-    mk("Free time", "free", "17:20", "18:20", [1, 2, 3, 4, 5]),
-    mk("Brunch with friends", "social", "11:00", "13:00", [6]),
+    mk("Сутрешна рутина", "routine", "07:00", "07:40", [1, 2, 3, 4, 5]),
+    mk("Път до университета", "travel", "08:20", "08:40", [1, 2, 3, 4, 5]),
+    mk("Лекции", "class", "09:00", "12:00", [1, 2, 3, 4, 5], "Ректорат"),
+    mk("Обяд и почивка", "meal", "12:00", "13:00", [1, 2, 3, 4, 5]),
+    mk("Учене", "study", "13:00", "15:00", [1, 3, 5], "Библиотека"),
+    mk("Математика", "study", "15:00", "16:00", [2, 4]),
+    mk("Фитнес", "workout", "16:20", "17:20", [1, 3, 5]),
+    mk("Свободно време", "free", "17:20", "18:20", [1, 2, 3, 4, 5]),
+    mk("Брънч с приятели", "social", "11:00", "13:00", [6]),
   ];
 }
 
