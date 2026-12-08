@@ -17,11 +17,11 @@ import { Roles, RolesGuard } from '../auth/roles.guard';
 import { CurrentUser } from '../common/request-user';
 import type { User } from '../users/user.entity';
 import {
-  ActivityQuery,
   ListBugsQuery,
   ListUsersQuery,
   UpdateBugDto,
   UpdateUserDto,
+  UsageQuery,
 } from './admin.dto';
 import { AdminAiController } from './admin-ai.controller';
 import { AdminAiService } from './admin-ai.service';
@@ -79,9 +79,10 @@ export class AdminController {
     await this.admin.deleteBug(id);
   }
 
-  @Get('activity')
-  activity(@Query() query: ActivityQuery) {
-    return this.admin.activity(query);
+  /** Anonymous daily totals. There is deliberately no per-person activity feed. */
+  @Get('usage')
+  usage(@Query() query: UsageQuery) {
+    return this.admin.usage(query);
   }
 }
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
+import { locale, tr } from "@/lib/i18n";
 
 export interface DayPoint {
   date: string;
@@ -17,7 +18,7 @@ function niceMax(v: number) {
   const n = v / pow;
   return (n <= 2 ? 2 : n <= 5 ? 5 : 10) * pow;
 }
-const fmtDay = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString("bg-BG", { day: "numeric", month: "short", timeZone: "UTC" });
+const fmtDay = (d: string) => new Date(`${d}T00:00:00Z`).toLocaleDateString(locale(), { day: "numeric", month: "short", timeZone: "UTC" });
 
 /**
  * One-series daily chart (bars or line+area) in honey, with a recessive grid,
@@ -122,7 +123,7 @@ export function DayChart({ data, kind = "bar", unit, label }: { data: DayPoint[]
 /** Horizontal bars for a short ranked list (one series, values labeled). */
 export function RankBars({ items }: { items: { label: string; value: number }[] }) {
   const max = Math.max(1, ...items.map((i) => i.value));
-  if (!items.length) return <p className="text-[14px] text-ink-3">Още няма нищо.</p>;
+  if (!items.length) return <p className="text-[14px] text-ink-3">{tr("Още няма нищо.", "Nothing yet.")}</p>;
   return (
     <ul className="space-y-3">
       {items.map((i) => (

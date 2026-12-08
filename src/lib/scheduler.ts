@@ -10,6 +10,7 @@ import type {
   SessionActivity,
 } from "./types";
 import { MIN, uid } from "./time";
+import { tr } from "./i18n";
 
 export function totalMinutes(acts: { minutes: number }[], buffer = 0): number {
   return acts.reduce((s, a) => s + a.minutes, 0) + buffer;
@@ -36,9 +37,9 @@ export function planOptions(acts: ActivityTemplate[], eventAt: number, travel: n
     startAt: recommendedStart(eventAt, travel, list, buf),
   });
   return [
-    mk("full", "Без бързане", "Всичко, с обичайното ти темпо.", full, buffer),
-    mk("balanced", "Балансирано", "Малко по-стегнато, същите стъпки.", balanced, Math.max(5, Math.round(buffer * 0.7))),
-    mk("express", "Експресно", "Само най-важното. За когато времето е малко.", express, 5),
+    mk("full", tr("Без бързане", "No rush"), tr("Всичко, с обичайното ти темпо.", "Everything, at your usual pace."), full, buffer),
+    mk("balanced", tr("Балансирано", "Balanced"), tr("Малко по-стегнато, същите стъпки.", "A little tighter, same steps."), balanced, Math.max(5, Math.round(buffer * 0.7))),
+    mk("express", tr("Експресно", "Express"), tr("Само най-важното. За когато времето е малко.", "Just the essentials. For when time is short."), express, 5),
   ];
 }
 
@@ -159,8 +160,8 @@ export function skipActivity(s: ActiveSession, activityId: string, now: number):
   const change: ScheduleChange = {
     id: uid("chg"),
     at: now,
-    summary: `Пропуснато: ${activities[idx].label.toLowerCase()}`,
-    reason: `Това освобождава ${from} мин.`,
+    summary: tr(`Пропуснато: ${activities[idx].label.toLowerCase()}`, `Skipped: ${activities[idx].label.toLowerCase()}`),
+    reason: tr(`Това освобождава ${from} мин.`, `That frees up ${from} min.`),
     deltas: [{ activityId, label: activities[idx].label, from, to: 0 }],
   };
   const next = { ...s, activities, changes: [...s.changes, change] };
@@ -177,8 +178,8 @@ export function resizeActivity(s: ActiveSession, activityId: string, minutes: nu
   const change: ScheduleChange = {
     id: uid("chg"),
     at: now,
-    summary: `${a.label} ${a.minutes > from ? "+" : "−"}${Math.abs(a.minutes - from)} мин`,
-    reason: reason ?? (a.minutes > from ? "Поиска повече време." : "Поиска да ускорим."),
+    summary: tr(`${a.label} ${a.minutes > from ? "+" : "−"}${Math.abs(a.minutes - from)} мин`, `${a.label} ${a.minutes > from ? "+" : "−"}${Math.abs(a.minutes - from)} min`),
+    reason: reason ?? (a.minutes > from ? tr("Поиска повече време.", "You asked for more time.") : tr("Поиска да ускорим.", "You asked to speed up.")),
     deltas: [{ activityId, label: a.label, from, to: a.minutes }],
   };
   return { ...s, activities, changes: [...s.changes, change] };
@@ -189,8 +190,8 @@ export function addActivity(s: ActiveSession, act: ActivityTemplate, now: number
   const change: ScheduleChange = {
     id: uid("chg"),
     at: now,
-    summary: `Добавено: ${act.label.toLowerCase()}`,
-    reason: `${act.minutes} мин в края.`,
+    summary: tr(`Добавено: ${act.label.toLowerCase()}`, `Added: ${act.label.toLowerCase()}`),
+    reason: tr(`${act.minutes} мин в края.`, `${act.minutes} min at the end.`),
     deltas: [{ activityId: act.id, label: act.label, from: 0, to: act.minutes }],
   };
   return { ...s, activities, changes: [...s.changes, change] };
@@ -226,8 +227,11 @@ export function rebalance(s: ActiveSession, now: number, cause?: string): { sess
   const change: ScheduleChange = {
     id: uid("chg"),
     at: now,
-    summary: `Съкратих ${deltas.length === 1 ? deltas[0].label.toLowerCase() : `${deltas.length} стъпки`} с ${saved} мин`,
-    reason: cause ?? `Изоставаш с ${Math.round(Math.abs(p.slackMinutes))} мин, затова съкратих оставащото.`,
+    summary: tr(
+      `Съкратих ${deltas.length === 1 ? deltas[0].label.toLowerCase() : `${deltas.length} стъпки`} с ${saved} мин`,
+      `Shortened ${deltas.length === 1 ? deltas[0].label.toLowerCase() : `${deltas.length} steps`} by ${saved} min`,
+    ),
+    reason: cause ?? tr(`Изоставаш с ${Math.round(Math.abs(p.slackMinutes))} мин, затова съкратих оставащото.`, `You're ${Math.round(Math.abs(p.slackMinutes))} min behind, so I shortened what's left.`),
     deltas,
   };
   return { session: { ...s, activities, changes: [...s.changes, change] }, change };

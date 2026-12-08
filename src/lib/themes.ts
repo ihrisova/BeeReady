@@ -1,3 +1,4 @@
+import { tr } from "./i18n";
 /**
  * Themes and mascots.
  *
@@ -27,37 +28,37 @@ export interface ThemeDef {
   themeColor: [string, string];
 }
 
-export const THEMES: ThemeDef[] = [
+export const THEMES = (): ThemeDef[] => ([
   {
     id: "blossom",
-    name: "Цвят",
-    blurb: "Нежно розово, роза и вино с черешов цвят, панделки и малки сърца.",
+    name: tr("Цвят", "Blossom"),
+    blurb: tr("Нежно розово, роза и вино с черешов цвят, панделки и малки сърца.", "Soft pink, rose and wine with cherry blossom, bows and little hearts."),
     swatches: ["#3F1D30", "#8B6475", "#B8527E", "#D77FA1", "#F9DCE7"],
     mascot: "bumble",
     themeColor: ["#fcf0f4", "#1d1219"],
   },
   {
     id: "honeycomb",
-    name: "Пчелна пита",
-    blurb: "Слънчев крем, мед и маргаритки с пчелни пити. Топла тема за всеки.",
+    name: tr("Пчелна пита", "Honeycomb"),
+    blurb: tr("Слънчев крем, мед и маргаритки с пчелни пити. Топла тема за всеки.", "Sunny cream, honey and daisies with honeycombs. A warm theme for everyone."),
     swatches: ["#2b2118", "#57473a", "#e39a00", "#ffc21a", "#fff3d9"],
     mascot: "honey",
     themeColor: ["#fffaf0", "#1c1915"],
   },
   {
     id: "grove",
-    name: "Гора",
-    blurb: "Горско зелено, камък и графит с борове, върхове и контурни линии.",
+    name: tr("Гора", "Grove"),
+    blurb: tr("Горско зелено, камък и графит с борове, върхове и контурни линии.", "Forest green, stone and graphite with pines, peaks and contour lines."),
     swatches: ["#17201C", "#39463F", "#2F6652", "#8DB8A5", "#DCEBE3"],
     mascot: "honey",
     themeColor: ["#f1f3f0", "#151a17"],
   },
-];
+]);
 
 export const DEFAULT_THEME: ThemeId = "blossom";
 
 export function themeById(id: string | undefined): ThemeDef {
-  return THEMES.find((t) => t.id === id) ?? THEMES[0];
+  return THEMES().find((t) => t.id === id) ?? THEMES()[0];
 }
 
 /**
@@ -101,11 +102,11 @@ export interface MascotDef {
   skin: MascotSkin;
 }
 
-export const MASCOTS: MascotDef[] = [
+export const MASCOTS = (): MascotDef[] => ([
   {
     id: "bumble",
-    name: "Бъмбъл",
-    blurb: "Пчеличката на BeeReady: медено жълто, винена лента и розово цвете на главата.",
+    name: tr("Бъмбъл", "Bumble"),
+    blurb: tr("Пчеличката на BeeReady: медено жълто, винена лента и розово цвете на главата.", "BeeReady's own bee: honey yellow, a wine stripe and a pink flower on her head."),
     skin: {
       ink: "#5a1632",
       body: "#fbb83c",
@@ -126,8 +127,8 @@ export const MASCOTS: MascotDef[] = [
   },
   {
     id: "petal",
-    name: "Венчелистче",
-    blurb: "Нежно розово със сливова лента и малка корона от цветя.",
+    name: tr("Венчелистче", "Petal"),
+    blurb: tr("Нежно розово със сливова лента и малка корона от цветя.", "Soft pink with a plum stripe and a little flower crown."),
     skin: {
       ink: "#4e1f3a",
       body: "#f7c6d6",
@@ -148,8 +149,8 @@ export const MASCOTS: MascotDef[] = [
   },
   {
     id: "honey",
-    name: "Медена",
-    blurb: "Слънчево медено жълто с какаови линии. Без излишни украси.",
+    name: tr("Медена", "Honey"),
+    blurb: tr("Слънчево медено жълто с какаови линии. Без излишни украси.", "Sunny honey yellow with cocoa lines. No extra frills."),
     skin: {
       ink: "#3b2716",
       body: "#ffc93d",
@@ -170,8 +171,8 @@ export const MASCOTS: MascotDef[] = [
   },
   {
     id: "kitty",
-    name: "Коте",
-    blurb: "Кремаво коте с лилави ивици, къдрава опашка и розова панделка.",
+    name: tr("Коте", "Kitty"),
+    blurb: tr("Кремаво коте с лилави ивици, къдрава опашка и розова панделка.", "A cream kitten with lilac stripes, a curly tail and a pink bow."),
     skin: {
       species: "cat",
       ink: "#5a1632",
@@ -193,10 +194,10 @@ export const MASCOTS: MascotDef[] = [
       petalCenter: "#5a1632",
     },
   },
-];
+]);
 
 export function mascotById(id: string | undefined): MascotDef {
-  return MASCOTS.find((m) => m.id === id) ?? MASCOTS[0];
+  return MASCOTS().find((m) => m.id === id) ?? MASCOTS()[0];
 }
 
 /** The mascot to show for a person's settings ("auto" follows the theme). */

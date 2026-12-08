@@ -2,6 +2,7 @@
 
 import { motion } from "motion/react";
 import { clockParts, MIN } from "@/lib/time";
+import { tr } from "@/lib/i18n";
 
 export interface RibbonItem {
   id: string;
@@ -26,7 +27,7 @@ export function DayRibbon({ now, items, hours = 12 }: { now: number; items: Ribb
   }).filter((t) => t >= now && t <= now + span);
 
   return (
-    <div className="relative pt-7" aria-label="Следващите ти 12 часа">
+    <div className="relative pt-7" aria-label={tr("Следващите ти 12 часа", "Your next 12 hours")}>
       <div className="relative h-11 overflow-hidden rounded-full bg-ink/[0.045] ring-1 ring-inset ring-line">
         {items.map((it, i) => (
           <div key={it.id}>
@@ -57,7 +58,7 @@ export function DayRibbon({ now, items, hours = 12 }: { now: number; items: Ribb
         </div>
       ))}
       <div className="tabular relative mt-2 h-4 text-[11px] text-ink-3">
-        <span className="absolute left-0 font-semibold text-ink">Сега</span>
+        <span className="absolute left-0 font-semibold text-ink">{tr("Сега", "Now")}</span>
         {ticks.map((t) => {
           const p = clockParts(t);
           return (

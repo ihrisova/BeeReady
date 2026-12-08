@@ -30,7 +30,7 @@ import {
 } from "@/lib/onboarding";
 import { useRequireAuth } from "@/components/shell/useRequireAuth";
 import { speak } from "@/lib/voice";
-import { g } from "@/lib/i18n";
+import { g, tr } from "@/lib/i18n";
 import type { ActivityKind, AgeRange, CoachTone, Gender, Household, MascotState, Memory, Occasion, Profile, Punctuality } from "@/lib/types";
 
 type StepId = "welcome" | "about" | "name" | "occasions" | "activities" | "makeup" | "hair" | "shave" | "durations" | "punctuality" | "buffer" | "rhythm" | "household" | "tone" | "voice" | "pip" | "summary";
@@ -47,11 +47,11 @@ const OCC_ICONS: Record<Occasion, typeof Sun> = {
   everyday: Sun,
 };
 
-const TONE_SAMPLES: Record<CoachTone, string> = {
-  gentle: "Имаш дванайсет минути за косата. Без бързане — ще ти кажа, когато е време.",
-  direct: "Коса: дванайсет минути. После обличане. Аз следя времето.",
-  cheerful: "Време за косата! Дванайсет минути магия — ще се справиш страхотно.",
-};
+const TONE_SAMPLES = (): Record<CoachTone, string> => ({
+  gentle: tr("Имаш дванайсет минути за косата. Без бързане — ще ти кажа, когато е време.", "You have twelve minutes for your hair. No rush — I'll tell you when it's time."),
+  direct: tr("Коса: дванайсет минути. После обличане. Аз следя времето.", "Hair: twelve minutes. Then getting dressed. I'm watching the time."),
+  cheerful: tr("Време за косата! Дванайсет минути магия — ще се справиш страхотно.", "Hair time! Twelve minutes of magic — you've got this."),
+});
 
 interface Draft {
   name: string;
@@ -73,7 +73,7 @@ interface Draft {
   pipQA: { question: string; topic: string; answer: string }[];
 }
 
-const TONE_BG: Record<CoachTone, string> = { gentle: "нежен", direct: "директен", cheerful: "весел" };
+const TONE_BG = (): Record<CoachTone, string> => ({ gentle: tr("нежен", "gentle"), direct: tr("директен", "direct"), cheerful: tr("весел", "cheerful") });
 const GENDER_WORD: Record<Gender, string> = { woman: "a woman", man: "a man", nonbinary: "non-binary", unspecified: "not specified" };
 
 export default function Onboarding() {
@@ -164,15 +164,15 @@ export default function Onboarding() {
     const m: Omit<Memory, "id" | "createdAt">[] = [];
     if (d.occasions.length) m.push({ text: `You mostly get ready for ${d.occasions.map((o) => occasionLabel(o, d.ageRange ?? undefined).toLowerCase()).join(", ")}.`, category: "life", source: "onboarding" });
     const longest = [...d.kinds].filter((k) => !(k === "makeup" && d.makeupStyle === "none")).sort((a, b) => estimate(b) - estimate(a))[0];
-    if (longest) m.push({ text: `${KIND[longest].label} е най-дългата част от рутината ти — около ${estimate(longest)} мин.`, category: "timing", source: "onboarding" });
-    if (d.kinds.includes("makeup") && d.makeupStyle !== "none") m.push({ text: d.makeupStyle === "full" ? "Обичаш пълен грим." : "Гримът ти е бърз и минимален.", category: "style", source: "onboarding" });
-    if (d.kinds.includes("shave")) m.push({ text: { daily: "Обичаш гладко бръснене.", stubble: "Поддържаш спретната набола брада.", beard: "Поддържаш подстригана брада." }[d.shaveStyle], category: "style", source: "onboarding" });
-    if (d.kinds.includes("hair")) m.push({ text: d.hairEffort === "elaborate" ? "Косата е големият ти момент — оформянето отнема време." : d.hairEffort === "styled" ? "Обикновено оформяш косата си." : "Косата ти е „измий и тръгвай“.", category: "style", source: "onboarding" });
-    if (d.punctuality) m.push({ text: { early: `Обичаш да си ${g(d.gender ?? undefined, "подранила", "подранил")}.`, ontime: "Обикновено си точно навреме.", late: "Понякога закъсняваш малко — затова добавям резервно време.", varies: "Точността ти зависи от деня." }[d.punctuality], category: "timing", source: "onboarding" });
-    if (d.buffer != null) m.push({ text: `Обичаш да имаш ${d.buffer} мин резерва, преди да излезеш.`, category: "preference", source: "onboarding" });
-    if (d.rhythm) m.push({ text: { lark: "Сутрешен човек си.", inbetween: "Сутрините са наред, след като се събудиш.", owl: "Сутрините са трудни — нощна птица си." }[d.rhythm], category: "life", source: "onboarding" });
-    if (d.household && d.household !== "solo") m.push({ text: { partner: "Делиш сутрините с партньор.", kids: "Приготвяш и деца, затова сутрините искат повече време.", housemates: "Делиш банята със съквартиранти." }[d.household], category: "life", source: "onboarding" });
-    m.push({ text: `Предпочиташ ${TONE_BG[d.tone]} стил на насърчаване.`, category: "preference", source: "onboarding" });
+    if (longest) m.push({ text: tr(`${KIND[longest].label} е най-дългата част от рутината ти — около ${estimate(longest)} мин.`, `${KIND[longest].label} is the longest part of your routine — about ${estimate(longest)} min.`), category: "timing", source: "onboarding" });
+    if (d.kinds.includes("makeup") && d.makeupStyle !== "none") m.push({ text: d.makeupStyle === "full" ? tr("Обичаш пълен грим.", "You love a full make-up look.") : tr("Гримът ти е бърз и минимален.", "Your make-up is quick and minimal."), category: "style", source: "onboarding" });
+    if (d.kinds.includes("shave")) m.push({ text: { daily: tr("Обичаш гладко бръснене.", "You like a clean shave."), stubble: tr("Поддържаш спретната набола брада.", "You keep a neat stubble."), beard: tr("Поддържаш подстригана брада.", "You keep a trimmed beard.") }[d.shaveStyle], category: "style", source: "onboarding" });
+    if (d.kinds.includes("hair")) m.push({ text: d.hairEffort === "elaborate" ? tr("Косата е големият ти момент — оформянето отнема време.", "Your hair is your big moment — styling takes time.") : d.hairEffort === "styled" ? tr("Обикновено оформяш косата си.", "You usually style your hair.") : tr("Косата ти е „измий и тръгвай“.", "Your hair is wash-and-go."), category: "style", source: "onboarding" });
+    if (d.punctuality) m.push({ text: { early: tr(`Обичаш да си ${g(d.gender ?? undefined, "подранила", "подранил")}.`, `You like to be early.`), ontime: tr("Обикновено си точно навреме.", "You're usually right on time."), late: tr("Понякога закъсняваш малко — затова добавям резервно време.", "Sometimes you run a little late — so I add a buffer."), varies: tr("Точността ти зависи от деня.", "Your timing depends on the day.") }[d.punctuality], category: "timing", source: "onboarding" });
+    if (d.buffer != null) m.push({ text: tr(`Обичаш да имаш ${d.buffer} мин резерва, преди да излезеш.`, `You like ${d.buffer} min to spare before you leave.`), category: "preference", source: "onboarding" });
+    if (d.rhythm) m.push({ text: { lark: tr("Сутрешен човек си.", "You're a morning person."), inbetween: tr("Сутрините са наред, след като се събудиш.", "Mornings are fine once you're awake."), owl: tr("Сутрините са трудни — нощна птица си.", "Mornings are hard — you're a night owl.") }[d.rhythm], category: "life", source: "onboarding" });
+    if (d.household && d.household !== "solo") m.push({ text: { partner: tr("Делиш сутрините с партньор.", "You share mornings with a partner."), kids: tr("Приготвяш и деца, затова сутрините искат повече време.", "You get kids ready too, so mornings need more time."), housemates: tr("Делиш банята със съквартиранти.", "You share the bathroom with flatmates.") }[d.household], category: "life", source: "onboarding" });
+    m.push({ text: tr(`Предпочиташ ${TONE_BG()[d.tone]} стил на насърчаване.`, `You prefer a ${TONE_BG()[d.tone]} coaching style.`), category: "preference", source: "onboarding" });
     d.pipQA.forEach((qa) => m.push({ text: `${qa.topic}: ${qa.answer.replace(/[.!]+$/, "")}.`, category: "life", source: "onboarding" }));
     return m;
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -192,7 +192,7 @@ export default function Onboarding() {
     [
       `Name: ${d.name.trim() || "unknown"}`,
       d.gender && `Gender: ${GENDER_WORD[d.gender]}`,
-      d.ageRange && `Age range: ${AGE_OPTIONS.find((a) => a.id === d.ageRange)?.label}`,
+      d.ageRange && `Age range: ${AGE_OPTIONS().find((a) => a.id === d.ageRange)?.label}`,
       d.occasions.length && `Gets ready for: ${d.occasions.map((o) => occasionLabel(o, d.ageRange ?? undefined)).join(", ")}`,
       d.kinds.length && `Routine: ${d.kinds.map((k) => `${KIND[k].label} (${estimate(k)} min)`).join(", ")}`,
       d.kinds.includes("makeup") && `Make-up: ${d.makeupStyle}`,
@@ -241,7 +241,7 @@ export default function Onboarding() {
     setPipQ(null);
     if (qa.length + skipped.length >= PIP_QUESTION_COUNT) {
       setPipExhausted(true);
-      react("Благодаря! Това наистина ми помага да планирам за теб.", "success");
+      react(tr("Благодаря! Това наистина ми помага да планирам за теб.", "Thank you! That really helps me plan for you."), "success");
     } else void loadPipQuestion(qa);
   };
 
@@ -257,7 +257,7 @@ export default function Onboarding() {
     setFinishing(true);
     const kinds = d.kinds.filter((k) => !(k === "makeup" && d.makeupStyle === "none"));
     const p: Profile = {
-      name: d.name.trim() || "приятелко",
+      name: d.name.trim() || tr("приятелко", "friend"),
       prepFor: d.occasions.length ? d.occasions : ["everyday"],
       punctuality: d.punctuality ?? "ontime",
       bufferMinutes: d.buffer ?? 10,
@@ -337,9 +337,9 @@ export default function Onboarding() {
                 <div className="space-y-6">
                   <ul className="space-y-4 text-[16px] text-ink-2">
                     {[
-                      ["Кажи ми къде трябва да бъдеш.", "С глас или текст."],
-                      ["Ще планирам назад от този момент.", "План според това колко време наистина ти отнемат нещата."],
-                      ["После ще те държа спокойно в график.", "Насоки на живо, докато се приготвяш — без ръце."],
+                      [tr("Кажи ми къде трябва да бъдеш.", "Tell me where you need to be."), tr("С глас или текст.", "By voice or text.")],
+                      [tr("Ще планирам назад от този момент.", "I'll plan backwards from that moment."), tr("План според това колко време наистина ти отнемат нещата.", "A plan based on how long things really take you.")],
+                      [tr("После ще те държа спокойно в график.", "Then I'll keep you calmly on schedule."), tr("Насоки на живо, докато се приготвяш — без ръце.", "Live guidance while you get ready — hands-free.")],
                     ].map(([a, b], i) => (
                       <motion.li key={a} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 + i * 0.12 }} className="flex gap-4">
                         <span className="display mt-[-2px] text-[26px] leading-none text-honey-deep">{i + 1}</span>
@@ -350,16 +350,16 @@ export default function Onboarding() {
                       </motion.li>
                     ))}
                   </ul>
-                  <p className="text-[14px] text-ink-3">Няколко бързи въпроса, за да планирам, сякаш те познавам. Около минута.</p>
+                  <p className="text-[14px] text-ink-3">{tr("Няколко бързи въпроса, за да планирам, сякаш те познавам. Около минута.", "A few quick questions so I can plan like I know you. About a minute.")}</p>
                 </div>
               )}
 
               {step === "about" && (
                 <div className="space-y-6">
                   <div>
-                    <p className="eyebrow mb-3">Аз съм…</p>
+                    <p className="eyebrow mb-3">{tr("Аз съм…", "I am…")}</p>
                     <div className="flex flex-wrap gap-2.5">
-                      {GENDER_OPTIONS.map((g) => (
+                      {GENDER_OPTIONS().map((g) => (
                         <ChoicePill key={g.id} selected={d.gender === g.id} onClick={() => pickGender(g.id)}>
                           {g.label}
                         </ChoicePill>
@@ -367,16 +367,16 @@ export default function Onboarding() {
                     </div>
                   </div>
                   <div>
-                    <p className="eyebrow mb-3">Възраст</p>
+                    <p className="eyebrow mb-3">{tr("Възраст", "Age")}</p>
                     <div className="flex flex-wrap gap-2.5">
-                      {AGE_OPTIONS.map((a) => (
+                      {AGE_OPTIONS().map((a) => (
                         <ChoicePill key={a.id} selected={d.ageRange === a.id} onClick={() => set("ageRange", a.id)}>
                           {a.label}
                         </ChoicePill>
                       ))}
                     </div>
                   </div>
-                  <p className="text-[14px] text-ink-3">За да задавам правилните въпроси и да избера визия, която ти подхожда. Можеш да я смениш по всяко време в профила си.</p>
+                  <p className="text-[14px] text-ink-3">{tr("За да задавам правилните въпроси и да избера визия, която ти подхожда. Можеш да я смениш по всяко време в профила си.", "So I ask the right questions and pick a look that suits you. You can change it any time in your profile.")}</p>
                 </div>
               )}
 
@@ -388,15 +388,15 @@ export default function Onboarding() {
                   }}
                 >
                   <label htmlFor="name" className="eyebrow">
-                    Твоето име
+                    {tr("Твоето име", "Your name")}
                   </label>
                   <input
                     id="name"
                     autoFocus
                     value={d.name}
                     onChange={(e) => set("name", e.target.value)}
-                    onBlur={() => d.name.trim() && react(`Радвам се да се запознаем, ${firstName}!`, "success")}
-                    placeholder="напр. Ива"
+                    onBlur={() => d.name.trim() && react(tr(`Радвам се да се запознаем, ${firstName}!`, `Lovely to meet you, ${firstName}!`), "success")}
+                    placeholder={tr("напр. Ива", "e.g. Iva")}
                     autoComplete="given-name"
                     className="display mt-2 w-full border-b-2 border-line-strong bg-transparent pb-2 text-[40px] leading-tight text-ink placeholder:text-ink-4/60 focus:border-honey focus:outline-none"
                   />
@@ -417,8 +417,8 @@ export default function Onboarding() {
                           const next = on ? d.occasions.filter((x) => x !== o) : [...d.occasions, o];
                           set("occasions", next);
                           set("kinds", []);
-                          if (!on && o === "interview") react("Голям ден! Ще се погрижа да си там по-рано.", "speaking");
-                          else if (!on && o === "date") react("Ооо! Ще оставя време за смяна на тоалета.", "success");
+                          if (!on && o === "interview") react(tr("Голям ден! Ще се погрижа да си там по-рано.", "Big day! I'll make sure you're there early."), "speaking");
+                          else if (!on && o === "date") react(tr("Ооо! Ще оставя време за смяна на тоалета.", "Ooh! I'll leave time for an outfit change."), "success");
                           else setReaction(null);
                         }}
                       >
@@ -445,7 +445,7 @@ export default function Onboarding() {
                   </div>
                   {!showMore && moreKinds(d.gender ?? undefined).some((k) => !d.kinds.includes(k)) && (
                     <button type="button" onClick={() => setShowMore(true)} className="mt-3 inline-flex items-center gap-1 rounded-full px-2 py-1 text-[14px] font-medium text-ink-3 transition hover:text-ink">
-                      Още опции <ChevronDown className="size-4" />
+                      {tr("Още опции", "More options")} <ChevronDown className="size-4" />
                     </button>
                   )}
                 </div>
@@ -455,9 +455,9 @@ export default function Onboarding() {
                 <div className="space-y-3">
                   {(
                     [
-                      ["none", "Обикновено без", "Пропускам го, освен ако не поискаш."],
-                      ["minimal", "Бърз и минимален", "Кожа, вежди, малко спирала."],
-                      ["full", "Пълна визия", "Част от удоволствието е. Планирай достатъчно време."],
+                      ["none", tr("Обикновено без", "Usually none"), tr("Пропускам го, освен ако не поискаш.", "I'll skip it unless you ask.")],
+                      ["minimal", tr("Бърз и минимален", "Quick and minimal"), tr("Кожа, вежди, малко спирала.", "Skin, brows, a little mascara.")],
+                      ["full", tr("Пълна визия", "Full look"), tr("Част от удоволствието е. Планирай достатъчно време.", "It's part of the fun. Plan plenty of time.")],
                     ] as const
                   ).map(([v, t, s]) => (
                     <ChoiceRow key={v} selected={d.makeupStyle === v} title={t} detail={s} onClick={() => { set("makeupStyle", v); set("minutes", { ...d.minutes, makeup: undefined }); }} />
@@ -477,9 +477,9 @@ export default function Onboarding() {
                 <div className="space-y-3">
                   {(
                     [
-                      ["daily", "Гладко избръснат", "Истинско бръснене почти всеки ден."],
-                      ["stubble", "Спретната набола брада", "Бързо подравняване, за да е подредено."],
-                      ["beard", "Брада", "Подстригване и оформяне от време на време."],
+                      ["daily", tr("Гладко избръснат", "Clean-shaven"), tr("Истинско бръснене почти всеки ден.", "A proper shave most days.")],
+                      ["stubble", tr("Спретната набола брада", "Neat stubble"), tr("Бързо подравняване, за да е подредено.", "A quick trim to keep it tidy.")],
+                      ["beard", tr("Брада", "Beard"), tr("Подстригване и оформяне от време на време.", "Trimming and shaping now and then.")],
                     ] as const
                   ).map(([v, t, s]) => (
                     <ChoiceRow key={v} selected={d.shaveStyle === v} title={t} detail={s} onClick={() => { set("shaveStyle", v); set("minutes", { ...d.minutes, shave: undefined }); }} />
@@ -503,7 +503,8 @@ export default function Onboarding() {
                       ))}
                   </ul>
                   <p className="mt-3 text-[14px] text-ink-3">
-                    That&apos;s about <b className="tabular text-ink">{d.kinds.filter((k) => !(k === "makeup" && d.makeupStyle === "none")).reduce((s, k) => s + estimate(k), 0)} min</b> all in. Not sure? Guess — I&apos;ll learn your real times as we go.
+                    {tr("Общо около", "That's about")} <b className="tabular text-ink">{d.kinds.filter((k) => !(k === "makeup" && d.makeupStyle === "none")).reduce((s, k) => s + estimate(k), 0)} {tr("мин", "min")}</b>.{" "}
+                    {tr("Не си сигурна? Предположи — ще науча истинските ти времена с времето.", "Not sure? Guess — I'll learn your real times as we go.")}
                   </p>
                 </div>
               )}
@@ -512,10 +513,10 @@ export default function Onboarding() {
                 <div className="space-y-3">
                   {(
                     [
-                      ["early", "Винаги подранявам", "Нямам нищо против да почакам."],
-                      ["ontime", "Точно навреме", "На косъм, но успявам."],
-                      ["late", "Обикновено малко закъснявам", "Времето просто… изчезва."],
-                      ["varies", "Зависи от деня", "Някои дни супер, други — хаос."],
+                      ["early", tr("Винаги подранявам", "Always early"), tr("Нямам нищо против да почакам.", "I don't mind waiting.")],
+                      ["ontime", tr("Точно навреме", "Right on time"), tr("На косъм, но успявам.", "Cutting it close, but I make it.")],
+                      ["late", tr("Обикновено малко закъснявам", "Usually a little late"), tr("Времето просто… изчезва.", "Time just… disappears.")],
+                      ["varies", tr("Зависи от деня", "Depends on the day"), tr("Някои дни супер, други — хаос.", "Some days great, others chaos.")],
                     ] as const
                   ).map(([v, t, s]) => (
                     <ChoiceRow
@@ -527,7 +528,7 @@ export default function Onboarding() {
                         set("punctuality", v);
                         set("buffer", null);
                         react(
-                          v === "late" ? "Без осъждане. Точно за това съм тук." : v === "early" ? "Обожавам това. Ще държа плановете спокойни." : v === "varies" ? "Честно. Ще следя темпото и ще се нагаждам." : "Прецизен тип. Уважавам го.",
+                          v === "late" ? tr("Без осъждане. Точно за това съм тук.", "No judgement. That's exactly what I'm here for.") : v === "early" ? tr("Обожавам това. Ще държа плановете спокойни.", "Love that. I'll keep plans calm.") : v === "varies" ? tr("Честно. Ще следя темпото и ще се нагаждам.", "Honest. I'll watch the pace and adapt.") : tr("Прецизен тип. Уважавам го.", "The precise type. Respect."),
                           v === "late" ? "concern" : "success",
                         );
                       }}
@@ -550,12 +551,13 @@ export default function Onboarding() {
                         className={`flex aspect-[3/4] flex-col items-center justify-center rounded-full transition ${d.buffer === m ? "btn-honey" : "ring-1 ring-inset ring-line-strong hover:bg-ink/[0.04]"}`}
                       >
                         <span className="tabular text-[30px] font-light leading-none">{m}</span>
-                        <span className="mt-1 text-[12px] font-medium">мин</span>
+                        <span className="mt-1 text-[12px] font-medium">{tr("мин", "min")}</span>
                       </motion.button>
                     ))}
                   </div>
                   <p className="mt-4 text-[14px] text-ink-3">
-                    {d.punctuality === "late" || d.punctuality === "varies" ? "Предложих малко повече според това, което ми каза. " : ""}Биби пази това време в края — то поема изненадите.
+                    {d.punctuality === "late" || d.punctuality === "varies" ? tr("Предложих малко повече според това, което ми каза. ", "I suggested a bit more based on what you told me. ") : ""}
+                    {tr("Биби пази това време в края — то поема изненадите.", "Bibi keeps this time at the end — it absorbs surprises.")}
                   </p>
                 </div>
               )}
@@ -564,12 +566,12 @@ export default function Onboarding() {
                 <div className="space-y-3">
                   {(
                     [
-                      ["lark", "Сутрешен човек", "Ставам и действам."],
-                      ["inbetween", "Някъде по средата", "Добре съм след минутка (и кафе)."],
-                      ["owl", "Нощна птица", "Сутрините са преговори."],
+                      ["lark", tr("Сутрешен човек", "Morning person"), tr("Ставам и действам.", "Up and at it.")],
+                      ["inbetween", tr("Някъде по средата", "Somewhere in between"), tr("Добре съм след минутка (и кафе).", "Fine after a minute (and coffee).")],
+                      ["owl", tr("Нощна птица", "Night owl"), tr("Сутрините са преговори.", "Mornings are a negotiation.")],
                     ] as const
                   ).map(([v, t, s]) => (
-                    <ChoiceRow key={v} selected={d.rhythm === v} title={t} detail={s} onClick={() => { set("rhythm", v); react(v === "owl" ? "Тогава ще държа сутрините нежни." : v === "lark" ? "Чудесно. Значи ранни стартове." : "Разбрах — бавно и полека.", v === "owl" ? "sleeping" : "success"); }} />
+                    <ChoiceRow key={v} selected={d.rhythm === v} title={t} detail={s} onClick={() => { set("rhythm", v); react(v === "owl" ? tr("Тогава ще държа сутрините нежни.", "Then I'll keep mornings gentle.") : v === "lark" ? tr("Чудесно. Значи ранни стартове.", "Great. Early starts, then.") : tr("Разбрах — бавно и полека.", "Got it — slow and steady."), v === "owl" ? "sleeping" : "success"); }} />
                   ))}
                 </div>
               )}
@@ -578,10 +580,10 @@ export default function Onboarding() {
                 <div className="space-y-3">
                   {(
                     [
-                      ["solo", "Само аз", "Банята е изцяло моя."],
-                      ["partner", "Аз и партньор", "Редуваме се."],
-                      ["kids", "И деца", "Изпращам и малките навън."],
-                      ["housemates", "Съквартиранти", "С опашка за банята."],
+                      ["solo", tr("Само аз", "Just me"), tr("Банята е изцяло моя.", "The bathroom is all mine.")],
+                      ["partner", tr("Аз и партньор", "Me and a partner"), tr("Редуваме се.", "We take turns.")],
+                      ["kids", tr("И деца", "Plus kids"), tr("Изпращам и малките навън.", "Getting the little ones out too.")],
+                      ["housemates", tr("Съквартиранти", "Flatmates"), tr("С опашка за банята.", "With a bathroom queue.")],
                     ] as const
                   ).map(([v, t, s]) => (
                     <ChoiceRow
@@ -591,7 +593,7 @@ export default function Onboarding() {
                       detail={s}
                       onClick={() => {
                         set("household", v);
-                        react(v === "kids" ? "Тогава ще оставя място за неочакваното." : v === "housemates" ? "Ще пазя времето за банята стегнато." : v === "partner" ? "Екипна работа. Записах." : "Чудесно и спокойно.", "success");
+                        react(v === "kids" ? tr("Тогава ще оставя място за неочакваното.", "Then I'll leave room for the unexpected.") : v === "housemates" ? tr("Ще пазя времето за банята стегнато.", "I'll keep bathroom time tight.") : v === "partner" ? tr("Екипна работа. Записах.", "Teamwork. Noted.") : tr("Чудесно и спокойно.", "Lovely and calm."), "success");
                       }}
                     />
                   ))}
@@ -604,18 +606,18 @@ export default function Onboarding() {
                     <div key={t} className="relative">
                       <ChoiceRow
                         selected={d.tone === t}
-                        title={t === "gentle" ? "Нежен" : t === "direct" ? "Директен" : "Мажоретка"}
-                        detail={`“${TONE_SAMPLES[t]}”`}
+                        title={t === "gentle" ? tr("Нежен", "Gentle") : t === "direct" ? tr("Директен", "Direct") : tr("Мажоретка", "Cheerleader")}
+                        detail={`“${TONE_SAMPLES()[t]}”`}
                         onClick={() => set("tone", t)}
                         aside={<span className="w-10 shrink-0" aria-hidden />}
                       />
                       <button
                         type="button"
-                        aria-label={`Чуй стила „${t === "gentle" ? "Нежен" : t === "direct" ? "Директен" : "Мажоретка"}“`}
+                        aria-label={tr(`Чуй стила „${t === "gentle" ? tr("Нежен", "Gentle") : t === "direct" ? tr("Директен", "Direct") : tr("Мажоретка", "Cheerleader")}“`, `Hear the “${t === "gentle" ? "Gentle" : t === "direct" ? "Direct" : "Cheerleader"}” style`)}
                         onClick={() => {
                           set("tone", t);
-                          react(TONE_SAMPLES[t], "speaking");
-                          void speak(TONE_SAMPLES[t], null).then(() => setReaction(null));
+                          react(TONE_SAMPLES()[t], "speaking");
+                          void speak(TONE_SAMPLES()[t], null).then(() => setReaction(null));
                         }}
                         className="absolute right-4 top-1/2 flex size-10 -translate-y-1/2 items-center justify-center rounded-full text-ink-2 ring-1 ring-line-strong transition hover:bg-ink/5"
                       >
@@ -630,19 +632,19 @@ export default function Onboarding() {
                 <div className="space-y-4">
                   <div className="flex items-center justify-between gap-4 rounded-[26px] px-5 py-4 ring-1 ring-inset ring-line">
                     <span>
-                      <span className="block text-[16px] font-semibold">Говори ми по време на рутините</span>
-                      <span className="block text-[14px] text-ink-3">Ще казвам промените на глас, за да гледаш в огледалото.</span>
+                      <span className="block text-[16px] font-semibold">{tr("Говори ми по време на рутините", "Talk to me during routines")}</span>
+                      <span className="block text-[14px] text-ink-3">{tr("Ще казвам промените на глас, за да гледаш в огледалото.", "I'll say changes out loud so you can keep looking in the mirror.")}</span>
                     </span>
-                    <Toggle checked={d.voice} onChange={(v) => set("voice", v)} label="Гласови насоки" />
+                    <Toggle checked={d.voice} onChange={(v) => set("voice", v)} label={tr("Гласови насоки", "Voice guidance")} />
                   </div>
-                  <p className="text-[14px] text-ink-3">Винаги можеш да ме натиснеш или задържиш, за да ми отговориш — първия път ще поискам достъп до микрофона.</p>
+                  <p className="text-[14px] text-ink-3">{tr("Винаги можеш да ме натиснеш или задържиш, за да ми отговориш — първия път ще поискам достъп до микрофона.", "You can always tap or hold me to answer — the first time I'll ask for microphone access.")}</p>
                 </div>
               )}
 
               {step === "pip" && (
                 <div>
                   <p className="eyebrow mb-3">
-                    {pipExhausted && !pipQ ? "Готово" : `Въпрос ${Math.min(pipAskedCount + 1, PIP_QUESTION_COUNT)} от ${PIP_QUESTION_COUNT}`}
+                    {pipExhausted && !pipQ ? tr("Готово", "Done") : tr(`Въпрос ${Math.min(pipAskedCount + 1, PIP_QUESTION_COUNT)} от ${PIP_QUESTION_COUNT}`, `Question ${Math.min(pipAskedCount + 1, PIP_QUESTION_COUNT)} of ${PIP_QUESTION_COUNT}`)}
                   </p>
                   {pipLoading ? (
                     <p className="flex items-center gap-3 py-6 text-[16px] text-ink-3" role="status">
@@ -651,7 +653,7 @@ export default function Onboarding() {
                           <span key={i} className="motion-safe:animate-pulse size-2 rounded-full bg-honey" style={{ animationDelay: `${i * 160}ms` }} />
                         ))}
                       </span>
-                      Биби мисли за въпрос…
+                      {tr("Биби мисли за въпрос…", "Bibi is thinking of a question…")}
                     </p>
                   ) : pipQ ? (
                     <div>
@@ -671,26 +673,26 @@ export default function Onboarding() {
                         }}
                       >
                         <label htmlFor="pip-answer" className="sr-only">
-                          Твой отговор
+                          {tr("Твой отговор", "Your answer")}
                         </label>
                         <input
                           id="pip-answer"
                           value={pipText}
                           onChange={(e) => setPipText(e.target.value)}
                           maxLength={200}
-                          placeholder="Или със свои думи"
+                          placeholder={tr("Или със свои думи", "Or in your own words")}
                           className="h-12 min-w-0 flex-1 bg-transparent text-[16px] text-ink placeholder:text-ink-4 focus:outline-none"
                         />
-                        <button type="submit" disabled={!pipText.trim()} aria-label="Изпрати отговора" className="flex size-9 items-center justify-center rounded-full bg-ink text-paper transition disabled:opacity-30">
+                        <button type="submit" disabled={!pipText.trim()} aria-label={tr("Изпрати отговора", "Send answer")} className="flex size-9 items-center justify-center rounded-full bg-ink text-paper transition disabled:opacity-30">
                           <Send className="size-4" />
                         </button>
                       </form>
                       <button type="button" onClick={skipPip} className="mt-3 rounded-full px-2 py-1 text-[14px] font-medium text-ink-3 transition hover:text-ink">
-                        Пропусни този
+                        {tr("Пропусни този", "Skip this one")}
                       </button>
                     </div>
                   ) : (
-                    <p className="py-4 text-[16px] text-ink-2">Това е всичко засега. Ще продължа да се уча, докато се приготвяме заедно.</p>
+                    <p className="py-4 text-[16px] text-ink-2">{tr("Това е всичко засега. Ще продължа да се уча, докато се приготвяме заедно.", "That's all for now. I'll keep learning as we get ready together.")}</p>
                   )}
                   {d.pipQA.length > 0 && (
                     <ul className="mt-5 space-y-1.5 border-t border-line pt-4">
@@ -706,7 +708,7 @@ export default function Onboarding() {
 
               {step === "summary" && (
                 <div>
-                  <p className="eyebrow mb-3">Първите ми спомени за теб</p>
+                  <p className="eyebrow mb-3">{tr("Първите ми спомени за теб", "My first memories of you")}</p>
                   <ul className="space-y-2">
                     {memories.map((m, i) =>
                       removed.has(i) ? null : (
@@ -721,14 +723,14 @@ export default function Onboarding() {
                         >
                           <span className="mt-1.5 size-2 shrink-0 rounded-full bg-honey" />
                           <span className="flex-1 text-[15px] leading-snug">{m.text}</span>
-                          <button aria-label="Забрави това" onClick={() => setRemoved(new Set(removed).add(i))} className="rounded-full p-1 text-ink-4 transition hover:bg-ink/5 hover:text-ink">
+                          <button aria-label={tr("Забрави това", "Forget this")} onClick={() => setRemoved(new Set(removed).add(i))} className="rounded-full p-1 text-ink-4 transition hover:bg-ink/5 hover:text-ink">
                             <X className="size-4" />
                           </button>
                         </motion.li>
                       ),
                     )}
                   </ul>
-                  <p className="mt-3 text-[13px] text-ink-3">Можеш да ги прегледаш или промениш по всяко време в профила си.</p>
+                  <p className="mt-3 text-[13px] text-ink-3">{tr("Можеш да ги прегледаш или промениш по всяко време в профила си.", "You can review or change them any time in your profile.")}</p>
                 </div>
               )}
             </motion.div>
@@ -739,7 +741,7 @@ export default function Onboarding() {
       <footer className="flex items-center justify-between gap-3">
         {stepIdx > 0 ? (
           <Button variant="ghost" icon={<ArrowLeft className="size-4" />} onClick={() => go(-1)}>
-            Назад
+            {tr("Назад", "Back")}
           </Button>
         ) : (
           <span />
@@ -747,16 +749,16 @@ export default function Onboarding() {
         <div className="flex items-center gap-2">
           {step !== "summary" && (
             <Button variant="ghost" onClick={finish} disabled={finishing}>
-              {finishing ? "Подготвям…" : "Пропусни засега"}
+              {finishing ? tr("Подготвям…", "Setting up…") : tr("Пропусни засега", "Skip for now")}
             </Button>
           )}
           {step === "summary" ? (
             <Button variant="honey" size="lg" onClick={finish} disabled={finishing} trailing={<ArrowRight className="size-4.5" />}>
-              {finishing ? "Подготвям…" : "Да започваме"}
+              {finishing ? tr("Подготвям…", "Setting up…") : tr("Да започваме", "Let's go")}
             </Button>
           ) : (
             <Button variant={step === "welcome" ? "honey" : "ink"} size="lg" onClick={() => go(1)} disabled={!canContinue} trailing={<ArrowRight className="size-4.5" />}>
-              {step === "welcome" ? "Да започнем" : "Напред"}
+              {step === "welcome" ? tr("Да започнем", "Let's start") : tr("Напред", "Next")}
             </Button>
           )}
         </div>
@@ -766,21 +768,21 @@ export default function Onboarding() {
 }
 
 const PROMPTS: Record<StepId, (name: string) => { title: string; sub?: string }> = {
-  welcome: () => ({ title: "Здравей, аз съм Биби.", sub: "Помагам ти да се приготвиш навреме — без бързане, гадаене и гледане на часовника." }),
-  about: (n) => ({ title: `Малко за теб${n ? `, ${n}` : ""}.`, sub: "Две бързи докосвания, за да ти пасват въпросите ми." }),
-  name: () => ({ title: "Първо най-важното — как да те наричам?" }),
-  occasions: (n) => ({ title: `За какво обикновено се приготвяш${n ? `, ${n}` : ""}?`, sub: "Избери колкото искаш." }),
-  activities: () => ({ title: "Кои от тези са част от рутината ти?" }),
-  makeup: () => ({ title: "Какъв грим предпочиташ?", sub: "За да планирам точното време." }),
-  hair: () => ({ title: "А косата ти?" }),
-  shave: () => ({ title: "Как поддържаш лицето си?", sub: "За да има точното време за бръснене." }),
-  household: () => ({ title: "Кой друг се приготвя сутрин?" }),
-  pip: (n) => ({ title: `Няколко мои въпроса${n ? `, ${n}` : ""}.`, sub: "За да планирам, сякаш наистина те познавам. Избери отговор, напиши свой или пропусни." }),
-  durations: () => ({ title: "Горе-долу колко време ти отнема всяко?", sub: "Честните предположения са по-добри от оптимистичните." }),
-  punctuality: () => ({ title: "Честно — как се справяш с времето обикновено?" }),
-  buffer: () => ({ title: "Колко резервно време искаш, преди да излезеш?" }),
-  rhythm: () => ({ title: "Сутрешен човек ли си?" }),
-  tone: () => ({ title: "Как да те насърчавам?", sub: "Натисни високоговорителя, за да ме чуеш." }),
-  voice: () => ({ title: "Искаш ли да говоря на глас?" }),
-  summary: (n) => ({ title: `Ето какво знам за теб${n ? `, ${n}` : ""}.`, sub: "Махни всичко, което не е съвсем вярно." }),
+  welcome: () => ({ title: tr("Здравей, аз съм Биби.", "Hi, I'm Bibi."), sub: tr("Помагам ти да се приготвиш навреме — без бързане, гадаене и гледане на часовника.", "I help you get ready on time — no rushing, guessing or clock-watching.") }),
+  about: (n) => ({ title: tr(`Малко за теб${n ? `, ${n}` : ""}.`, `A little about you${n ? `, ${n}` : ""}.`), sub: tr("Две бързи докосвания, за да ти пасват въпросите ми.", "Two quick taps so my questions fit you.") }),
+  name: () => ({ title: tr("Първо най-важното — как да те наричам?", "First things first — what should I call you?") }),
+  occasions: (n) => ({ title: tr(`За какво обикновено се приготвяш${n ? `, ${n}` : ""}?`, `What do you usually get ready for${n ? `, ${n}` : ""}?`), sub: tr("Избери колкото искаш.", "Pick as many as you like.") }),
+  activities: () => ({ title: tr("Кои от тези са част от рутината ти?", "Which of these are part of your routine?") }),
+  makeup: () => ({ title: tr("Какъв грим предпочиташ?", "What make-up do you prefer?"), sub: tr("За да планирам точното време.", "So I plan the right amount of time.") }),
+  hair: () => ({ title: tr("А косата ти?", "And your hair?") }),
+  shave: () => ({ title: tr("Как поддържаш лицето си?", "How do you keep your face?"), sub: tr("За да има точното време за бръснене.", "So there's the right time for shaving.") }),
+  household: () => ({ title: tr("Кой друг се приготвя сутрин?", "Who else gets ready in the morning?") }),
+  pip: (n) => ({ title: tr(`Няколко мои въпроса${n ? `, ${n}` : ""}.`, `A few questions from me${n ? `, ${n}` : ""}.`), sub: tr("За да планирам, сякаш наистина те познавам. Избери отговор, напиши свой или пропусни.", "So I can plan like I really know you. Pick an answer, write your own or skip.") }),
+  durations: () => ({ title: tr("Горе-долу колко време ти отнема всяко?", "Roughly how long does each take you?"), sub: tr("Честните предположения са по-добри от оптимистичните.", "Honest guesses beat optimistic ones.") }),
+  punctuality: () => ({ title: tr("Честно — как се справяш с времето обикновено?", "Honestly — how do you usually do with time?") }),
+  buffer: () => ({ title: tr("Колко резервно време искаш, преди да излезеш?", "How much buffer do you want before you leave?") }),
+  rhythm: () => ({ title: tr("Сутрешен човек ли си?", "Are you a morning person?") }),
+  tone: () => ({ title: tr("Как да те насърчавам?", "How should I encourage you?"), sub: tr("Натисни високоговорителя, за да ме чуеш.", "Tap the speaker to hear me.") }),
+  voice: () => ({ title: tr("Искаш ли да говоря на глас?", "Would you like me to speak out loud?") }),
+  summary: (n) => ({ title: tr(`Ето какво знам за теб${n ? `, ${n}` : ""}.`, `Here's what I know about you${n ? `, ${n}` : ""}.`), sub: tr("Махни всичко, което не е съвсем вярно.", "Remove anything that isn't quite right.") }),
 };

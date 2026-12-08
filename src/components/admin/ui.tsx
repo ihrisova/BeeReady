@@ -3,6 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { api } from "@/lib/api";
 import { Dropdown } from "@/components/ui/Dropdown";
+import { locale, tr } from "@/lib/i18n";
 
 /* ---------------- Shared admin types (mirror server/src responses) ---------------- */
 
@@ -14,7 +15,6 @@ export interface AdminUser {
   disabled: boolean;
   createdAt: string;
   lastSeenAt: string | null;
-  routinesFinished?: number;
   bugCount?: number;
 }
 export interface Paged<T> {
@@ -37,14 +37,6 @@ export interface AdminBug {
   updatedAt: string;
   reporter: { id: string; name: string; email: string } | null;
 }
-export interface AdminEvent {
-  id: string;
-  type: string;
-  meta: Record<string, unknown> | null;
-  createdAt: string;
-  user?: { id: string; name: string; email: string } | null;
-}
-
 /** Build "path?a=1&b=2", leaving out empty values (the API rejects e.g. severity=""). */
 export function withQuery(path: string, params: Record<string, string | number | undefined | null>) {
   const q = Object.entries(params)
@@ -77,7 +69,7 @@ export function useAdminData<T>(rawPath: string | null) {
         setError(null);
       }
     } catch (e) {
-      if (id === seq.current) setError(e instanceof Error ? e.message : "Неуспешно зареждане");
+      if (id === seq.current) setError(e instanceof Error ? e.message : tr("Неуспешно зареждане", "Couldn't load"));
     } finally {
       if (id === seq.current) setLoading(false);
     }
@@ -123,14 +115,14 @@ export function ErrorNote({ message, onRetry }: { message: string; onRetry?: () 
       {message}{" "}
       {onRetry && (
         <button onClick={onRetry} className="font-semibold underline">
-          Опитай пак
+          {tr("Опитай пак", "Try again")}
         </button>
       )}
     </p>
   );
 }
 
-export const STATUS_LABEL: Record<AdminBug["status"], string> = { open: "Отворен", in_progress: "В работа", resolved: "Оправен", wont_fix: "Няма да се оправя" };
+export const STATUS_LABEL = (): Record<AdminBug["status"], string> => ({ open: tr("Отворен", "Open"), in_progress: tr("В работа", "In progress"), resolved: tr("Оправен", "Fixed"), wont_fix: tr("Няма да се оправя", "Won't fix") });
 export const STATUS_TONE: Record<AdminBug["status"], string> = {
   open: "bg-honey-soft text-amber-ink",
   in_progress: "bg-mist/40 text-mist-ink",
@@ -156,14 +148,14 @@ export function Pager({ page, pageSize, total, onPage }: { page: number; pageSiz
   return (
     <div className="mt-4 flex items-center justify-between text-[13px] text-ink-3">
       <span className="tabular">
-        {total === 0 ? "0" : `${(page - 1) * pageSize + 1}–${Math.min(total, page * pageSize)}`} of {total}
+        {total === 0 ? "0" : `${(page - 1) * pageSize + 1}–${Math.min(total, page * pageSize)}`} {tr("от", "of")} {total}
       </span>
       <div className="flex gap-2">
         <button disabled={page <= 1} onClick={() => onPage(page - 1)} className="h-9 rounded-full border border-line-strong bg-card px-3.5 font-semibold text-ink disabled:opacity-40">
-          Предишна
+          {tr("Предишна", "Previous")}
         </button>
         <button disabled={page >= pages} onClick={() => onPage(page + 1)} className="h-9 rounded-full border border-line-strong bg-card px-3.5 font-semibold text-ink disabled:opacity-40">
-          Следваща
+          {tr("Следваща", "Next")}
         </button>
       </div>
     </div>
@@ -171,21 +163,11 @@ export function Pager({ page, pageSize, total, onPage }: { page: number; pageSiz
 }
 
 export function ago(iso: string | null): string {
-  if (!iso) return "никога";
+  if (!iso) return tr("никога", "never");
   const s = (Date.now() - new Date(iso).getTime()) / 1000;
-  if (s < 60) return "току-що";
-  if (s < 3600) return `преди ${Math.floor(s / 60)} мин`;
-  if (s < 86400) return `преди ${Math.floor(s / 3600)} ч`;
-  if (s < 86400 * 30) return `преди ${Math.floor(s / 86400)} дни`;
-  return new Date(iso).toLocaleDateString("bg-BG", { day: "numeric", month: "short", year: "numeric" });
+  if (s < 60) return tr("току-що", "just now");
+  if (s < 3600) return tr(`преди ${Math.floor(s / 60)} мин`, `${Math.floor(s / 60)} min ago`);
+  if (s < 86400) return tr(`преди ${Math.floor(s / 3600)} ч`, `${Math.floor(s / 3600)} h ago`);
+  if (s < 86400 * 30) return tr(`преди ${Math.floor(s / 86400)} дни`, `${Math.floor(s / 86400)} days ago`);
+  return new Date(iso).toLocaleDateString(locale(), { day: "numeric", month: "short", year: "numeric" });
 }
-
-export const EVENT_LABEL: Record<string, string> = {
-  signup: "Регистрира се",
-  login: "Влезе",
-  routine_started: "Започна рутина",
-  routine_finished: "Завърши рутина",
-  bug_reported: "Подаде сигнал",
-  pip_chat: "Говори с Биби",
-  pip_photo: "Изпрати снимка на график",
-};

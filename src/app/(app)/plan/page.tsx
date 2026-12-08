@@ -13,6 +13,7 @@ import { recommendedStart } from "@/lib/scheduler";
 import { useApp, useNow } from "@/lib/store";
 import { clockParts, fmtDuration, MIN } from "@/lib/time";
 import type { ActivityTemplate, Occasion, Profile } from "@/lib/types";
+import { tr } from "@/lib/i18n";
 
 export default function PlanPage() {
   return (
@@ -76,9 +77,9 @@ function PlannerForm({ profile, now, initialOccasion }: { profile: Profile; now:
 
   return (
     <div className="mx-auto max-w-[1040px]">
-      <p className="eyebrow">Нов план</p>
+      <p className="eyebrow">{tr("Нов план", "New plan")}</p>
       <label htmlFor="plan-title" className="sr-only">
-        За какво се приготвяш?
+        {tr("За какво се приготвяш?", "What are you getting ready for?")}
       </label>
       <input
         id="plan-title"
@@ -88,7 +89,7 @@ function PlannerForm({ profile, now, initialOccasion }: { profile: Profile; now:
           setTitleEdited(e.target.value.trim().length > 0);
         }}
         className="display mt-2 w-full bg-transparent text-[44px] leading-tight text-ink placeholder:text-ink-4 focus:outline-none sm:text-[56px]"
-        placeholder="Какъв е поводът?"
+        placeholder={tr("Какъв е поводът?", "What's the occasion?")}
       />
 
       <div className="rail -mx-5 mt-3 flex gap-2 overflow-x-auto px-5 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
@@ -103,7 +104,7 @@ function PlannerForm({ profile, now, initialOccasion }: { profile: Profile; now:
         <div className="space-y-10">
           {/* When */}
           <section>
-            <h2 className="eyebrow mb-3">Кога трябва да си там?</h2>
+            <h2 className="eyebrow mb-3">{tr("Кога трябва да си там?", "When do you need to be there?")}</h2>
             <div className="flex flex-wrap items-center gap-3">
               <div className="flex rounded-full bg-ink/[0.05] p-1">
                 {(["today", "tomorrow"] as const).map((d) => (
@@ -114,7 +115,7 @@ function PlannerForm({ profile, now, initialOccasion }: { profile: Profile; now:
                 ))}
               </div>
               <label className="sr-only" htmlFor="plan-time">
-                Час на пристигане
+                {tr("Час на пристигане", "Arrival time")}
               </label>
               <input
                 id="plan-time"
@@ -125,20 +126,20 @@ function PlannerForm({ profile, now, initialOccasion }: { profile: Profile; now:
               />
             </div>
             <div className="mt-5 flex items-center justify-between gap-4">
-              <span className="text-[15px] text-ink-2">Време за път</span>
-              <MinuteStepper label="Път" value={travel} onChange={setTravel} min={0} max={180} step={5} />
+              <span className="text-[15px] text-ink-2">{tr("Време за път", "Travel time")}</span>
+              <MinuteStepper label={tr("Път", "Travel")} value={travel} onChange={setTravel} min={0} max={180} step={5} />
             </div>
             <div className="mt-3 flex items-center justify-between gap-4">
-              <span className="text-[15px] text-ink-2">Резервно време</span>
-              <MinuteStepper label="Резервно време" value={buffer} onChange={setBuffer} min={0} max={45} step={5} />
+              <span className="text-[15px] text-ink-2">{tr("Резервно време", "Buffer")}</span>
+              <MinuteStepper label={tr("Резервно време", "Buffer")} value={buffer} onChange={setBuffer} min={0} max={45} step={5} />
             </div>
           </section>
 
           {/* Steps */}
           <section>
             <div className="mb-2 flex items-baseline justify-between">
-              <h2 className="eyebrow">Твоите стъпки</h2>
-              <span className="text-[12px] text-ink-3">Плъзни ⠿, за да пренаредиш</span>
+              <h2 className="eyebrow">{tr("Твоите стъпки", "Your steps")}</h2>
+              <span className="text-[12px] text-ink-3">{tr("Плъзни ⠿, за да пренаредиш", "Drag ⠿ to reorder")}</span>
             </div>
             <Reorder.Group axis="y" values={acts} onReorder={setActs} className="divide-y divide-line">
               {acts.map((a) => (
@@ -171,22 +172,22 @@ function PlannerForm({ profile, now, initialOccasion }: { profile: Profile; now:
           <div className="rounded-[32px] bg-paper/70 p-6 shadow-2 ring-1 ring-line dark:bg-paper-2/70">
             {inPast && (
               <div role="alert" className="mb-4 rounded-2xl bg-clay/20 px-4 py-3 text-[14px] text-clay-ink">
-                {day === "today" ? "Този час вече мина за днес." : "Този час вече мина."}
+                {day === "today" ? tr("Този час вече мина за днес.", "That time has already passed today.") : tr("Този час вече мина.", "That time has already passed.")}
                 {day === "today" && (
                   <button onClick={() => setDay("tomorrow")} className="ml-1 font-semibold underline decoration-2 underline-offset-4">
-                    Планирай за утре
+                    {tr("Планирай за утре", "Plan for tomorrow")}
                   </button>
                 )}
               </div>
             )}
-            <p className="text-[14px] text-ink-2">{lead < 0 ? "Трябваше да започнеш в" : "Започни да се приготвяш в"}</p>
+            <p className="text-[14px] text-ink-2">{lead < 0 ? tr("Трябваше да започнеш в", "You needed to start at") : tr("Започни да се приготвяш в", "Start getting ready at")}</p>
             <p className={`tabular text-[72px] font-extralight leading-none tracking-[-0.04em] ${lead < 0 ? "text-clay-ink" : ""}`}>
               {start.time}
               <span className="ml-1 text-[20px] font-medium tracking-normal text-ink-3">{start.period}</span>
             </p>
             <p className="mt-2 text-[14px] text-ink-3">
-              {fmtDuration(acts.reduce((s, a) => s + a.minutes, 0) + buffer)} of prep ·{" "}
-              {inPast ? "избери час, който още предстои" : lead < 0 ? `не стигат ${fmtDuration(Math.round(-lead))} — съкрати стъпка или започни сега` : lead < 15 ? "това е много скоро" : `след ${fmtDuration(lead)}`}
+              {fmtDuration(acts.reduce((s, a) => s + a.minutes, 0) + buffer)} {tr("подготовка", "of prep")} ·{" "}
+              {inPast ? tr("избери час, който още предстои", "pick a time that's still ahead") : lead < 0 ? tr(`не стигат ${fmtDuration(Math.round(-lead))} — съкрати стъпка или започни сега`, `${fmtDuration(Math.round(-lead))} short — trim a step or start now`) : lead < 15 ? tr("това е много скоро", "that's very soon") : tr(`след ${fmtDuration(lead)}`, `in ${fmtDuration(lead)}`)}
             </p>
             <div className="my-5 h-px bg-line" />
             <RoutineTimeline activities={acts} startAt={startAt} bufferMinutes={buffer} leaveAt={leaveAt} />
@@ -196,23 +197,23 @@ function PlannerForm({ profile, now, initialOccasion }: { profile: Profile; now:
                 icon={<Play className="size-4 fill-current" />}
                 disabled={!acts.length || inPast}
                 onClick={() => {
-                  beginRoutine({ title: title || "Приготвяне", occasion, eventAt, travelMinutes: travel, activities: acts, bufferMinutes: buffer });
+                  beginRoutine({ title: title || tr("Приготвяне", "Getting ready"), occasion, eventAt, travelMinutes: travel, activities: acts, bufferMinutes: buffer });
                   router.push("/live");
                 }}
               >
-                Започни сега
+                {tr("Започни сега", "Start now")}
               </Button>
               <Button
                 variant="outline"
                 icon={<Bookmark className="size-4" />}
                 disabled={!acts.length || saved || eventAt <= now}
                 onClick={() => {
-                  addEvent({ title: title || "Приготвяне", occasion, at: eventAt, travelMinutes: travel, activities: acts, bufferMinutes: buffer });
+                  addEvent({ title: title || tr("Приготвяне", "Getting ready"), occasion, at: eventAt, travelMinutes: travel, activities: acts, bufferMinutes: buffer });
                   setSaved(true);
                   setTimeout(() => router.push("/today"), 500);
                 }}
               >
-                {saved ? "Запазено" : "Запази в Днес"}
+                {saved ? tr("Запазено", "Saved") : tr("Запази в Днес", "Save to Today")}
               </Button>
             </div>
           </div>

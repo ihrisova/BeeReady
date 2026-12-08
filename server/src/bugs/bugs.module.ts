@@ -54,7 +54,6 @@ export class BugsController {
 
   constructor(
     @InjectRepository(BugReport) private readonly bugs: Repository<BugReport>,
-    private readonly events: EventsService,
   ) {}
 
   @Post()
@@ -75,7 +74,6 @@ export class BugsController {
         userAgent: dto.userAgent ?? '',
       }),
     );
-    await this.events.log(user.id, 'bug_reported', { bugId: bug.id, severity: bug.severity });
     return { bug: toBugDto(bug) };
   }
 

@@ -31,6 +31,7 @@ import {
   WHISKERS_RIGHT,
   Wing,
 } from "./pipArt";
+import { tr } from "@/lib/i18n";
 
 /**
  * Pip — BeeReady's assistant.
@@ -60,7 +61,7 @@ export interface BeeMascotProps {
   variant?: MascotId;
 }
 
-export function BeeMascot({ state = "idle", size = 160, amplitude, gaze, className, title = "Биби, твоят асистент в BeeReady", variant }: BeeMascotProps) {
+export function BeeMascot({ state = "idle", size = 160, amplitude, gaze, className, title = tr("Биби, твоят асистент в BeeReady", "Bibi, your BeeReady assistant"), variant }: BeeMascotProps) {
   const { settings } = useApp();
   const skin = (variant ? mascotById(variant) : resolveMascot(settings.palette, settings.mascot)).skin;
   const isCat = skin.species === "cat";

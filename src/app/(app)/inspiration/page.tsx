@@ -8,12 +8,13 @@ import { useApp, useNow } from "@/lib/store";
 import { MIN } from "@/lib/time";
 import type { ActivityKind, Occasion } from "@/lib/types";
 import { Dropdown } from "@/components/ui/Dropdown";
+import { tr } from "@/lib/i18n";
 
-const TIMES = [
-  { m: 5, label: "5 мин" },
-  { m: 15, label: "15 мин" },
-  { m: 30, label: "30+ мин" },
-];
+const TIMES = () => ([
+  { m: 5, label: tr("5 мин", "5 min") },
+  { m: 15, label: tr("15 мин", "15 min") },
+  { m: 30, label: tr("30+ мин", "30+ min") },
+]);
 
 /** Steps where pictures help. Order = how they appear on the page. */
 const VISUAL: ActivityKind[] = ["outfit", "makeup", "hair", "nails", "skincare"];
@@ -41,16 +42,19 @@ function InspirationView({ now }: { now: number }) {
 
   return (
     <div className="mx-auto max-w-[1000px]">
-      <p className="eyebrow">Вдъхновение</p>
+      <p className="eyebrow">{tr("Вдъхновение", "Inspiration")}</p>
       <h1 className="display mt-3 text-[44px] leading-[1] sm:text-[60px]">
-        Намери визията,
+        {tr("Намери визията,", "Find the look,")}
         <br />
-        <span className="italic">спази времето.</span>
+        <span className="italic">{tr("спази времето.", "keep the time.")}</span>
       </h1>
       <p className="mt-4 max-w-[34rem] text-[17px] text-ink-2">
         {next && until !== null && until < 24 * 60
-          ? `${next.title} е след ${until > 90 ? `${Math.round(until / 60)} часа` : `${until} минути`}. Биби избра идеи, които се побират във времето ти.`
-          : "Биби предлага какво да потърсиш според повода, стила ти и времето, което имаш."}
+          ? tr(
+              `${next.title} е след ${until > 90 ? `${Math.round(until / 60)} часа` : `${until} минути`}. Биби избра идеи, които се побират във времето ти.`,
+              `${next.title} is in ${until > 90 ? `${Math.round(until / 60)} hours` : `${until} minutes`}. Bibi picked ideas that fit your time.`,
+            )
+          : tr("Биби предлага какво да потърсиш според повода, стила ти и времето, което имаш.", "Bibi suggests what to search for based on the occasion, your style and the time you have.")}
       </p>
 
       <div className="mt-6">
@@ -59,9 +63,9 @@ function InspirationView({ now }: { now: number }) {
 
       <div className="mt-10 flex flex-wrap items-center gap-x-6 gap-y-3">
         <div className="flex items-center gap-2">
-          <span className="text-[14px] text-ink-3">Време</span>
+          <span className="text-[14px] text-ink-3">{tr("Време", "Time")}</span>
           <div className="flex rounded-full border border-line-strong bg-card p-1">
-            {TIMES.map((t) => (
+            {TIMES().map((t) => (
               <button key={t.m} onClick={() => setMinutes(t.m)} aria-pressed={minutes === t.m} className={`relative h-9 rounded-full px-3.5 text-[14px] font-medium ${minutes === t.m ? "text-on-honey" : "text-ink-2"}`}>
                 {minutes === t.m && <motion.span layoutId="time-pill" className="absolute inset-0 rounded-full border border-ink bg-honey" transition={{ type: "spring", stiffness: 500, damping: 34 }} />}
                 <span className="relative">{t.label}</span>
@@ -70,7 +74,7 @@ function InspirationView({ now }: { now: number }) {
           </div>
         </div>
         <Dropdown<Occasion>
-          label="За"
+          label={tr("За", "For")}
           value={occasion}
           onChange={setOccasion}
           options={(Object.keys(OCCASIONS) as Occasion[]).map((o) => ({ value: o, label: OCCASIONS[o].label }))}
@@ -89,7 +93,7 @@ function InspirationView({ now }: { now: number }) {
         })}
       </div>
 
-      <p className="mt-14 text-[13px] text-ink-4">Резултатите идват от официалния API на Pinterest и се отварят в pinterest.com. BeeReady няма достъп до акаунта ти в Pinterest.</p>
+      <p className="mt-14 text-[13px] text-ink-4">{tr("Резултатите идват от официалния API на Pinterest и се отварят в pinterest.com. BeeReady няма достъп до акаунта ти в Pinterest.", "Results come from Pinterest's official API and open on pinterest.com. BeeReady has no access to your Pinterest account.")}</p>
     </div>
   );
 }

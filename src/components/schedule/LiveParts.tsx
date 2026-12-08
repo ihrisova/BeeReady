@@ -5,13 +5,17 @@ import { Check, DoorOpen, Plus, SkipForward } from "lucide-react";
 import { KIND } from "@/lib/activities";
 import { clockParts, countdownParts, fmtElapsed, MIN } from "@/lib/time";
 import type { SessionActivity } from "@/lib/types";
+import { tr } from "@/lib/i18n";
 
 /** Countdown with digits that roll as they change. Tabular so nothing jitters. */
 export function CountdownTimer({ ms, className = "" }: { ms: number; className?: string }) {
   const c = countdownParts(ms);
   const digits = `${c.h > 0 ? `${c.h}:` : ""}${c.m}:${c.s}`;
   return (
-    <span className={`tabular inline-flex items-baseline ${className}`} aria-label={`${c.sign ? "Просрочено с" : ""} ${c.h ? `${c.h} часа` : ""} ${parseInt(c.m, 10)} минути ${parseInt(c.s, 10)} секунди`}>
+    <span className={`tabular inline-flex items-baseline ${className}`} aria-label={tr(
+        `${c.sign ? "Просрочено с" : ""} ${c.h ? `${c.h} часа` : ""} ${parseInt(c.m, 10)} минути ${parseInt(c.s, 10)} секунди`,
+        `${c.sign ? "Over by" : ""} ${c.h ? `${c.h} hours` : ""} ${parseInt(c.m, 10)} minutes ${parseInt(c.s, 10)} seconds`,
+      )}>
       {c.sign && <span className="mr-[0.04em] opacity-70">+</span>}
       {digits.split("").map((ch, i) => (
         <span key={i} className="relative inline-block overflow-hidden" style={{ width: ch === ":" ? "0.3em" : "0.64em", textAlign: "center" }}>
@@ -60,7 +64,7 @@ export function ActivityCompletionControl({
     <div>
       <p className="eyebrow flex items-center gap-2">
         <span className="size-2 rounded-full" style={{ background: KIND[activity.kind].color }} />
-        Сега
+        {tr("Сега", "Now")}
       </p>
       <AnimatePresence mode="wait">
         <motion.h2 key={activity.id} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} className="display mt-1 text-[44px] leading-none sm:text-[56px]">
@@ -76,7 +80,7 @@ export function ActivityCompletionControl({
           <span className="font-normal text-ink-3"> / {activity.minutes}:00</span>
         </span>
       </div>
-      {over && <p className="mt-2 text-[14px] text-clay-ink">Малко над времето — без стрес. Натисни „Готово“, когато приключиш, и ще преразпределя.</p>}
+      {over && <p className="mt-2 text-[14px] text-clay-ink">{tr("Малко над времето — без стрес. Натисни „Готово“, когато приключиш, и ще преразпределя.", "A little over time — no stress. Tap “Done” when you finish and I'll rebalance.")}</p>}
       <div className="mt-6 hidden lg:block">
         <CompletionButtons activity={activity} next={next} onDone={onDone} onMore={onMore} onSkip={onSkip} />
       </div>
@@ -104,16 +108,16 @@ export function CompletionButtons({
     <div className="flex items-center gap-2">
       <motion.button whileTap={{ scale: 0.97 }} onClick={onDone} className={`btn-honey @container flex ${h} min-w-0 flex-1 items-center justify-center gap-2.5 rounded-full px-5 text-[19px] font-semibold`}>
         <Check className="size-6 shrink-0" strokeWidth={2.6} />
-        <span className="shrink-0 whitespace-nowrap">Готово</span>
+        <span className="shrink-0 whitespace-nowrap">{tr("Готово", "Done")}</span>
         {/* The "then …" hint only appears when the button is wide enough to show it whole */}
-        {next && !compact ? <span className="hidden min-w-0 truncate whitespace-nowrap text-[16px] font-normal opacity-70 @[19rem]:inline">· после {next.label.toLowerCase()}</span> : null}
+        {next && !compact ? <span className="hidden min-w-0 truncate whitespace-nowrap text-[16px] font-normal opacity-70 @[19rem]:inline">· {tr("после", "then")} {next.label.toLowerCase()}</span> : null}
       </motion.button>
-      <motion.button whileTap={{ scale: 0.94 }} onClick={onMore} aria-label="Добави 5 минути" className={`surface-1 flex ${h} ${compact ? "w-[60px]" : "w-[68px]"} shrink-0 flex-col items-center justify-center rounded-full text-[12px] font-semibold`}>
-        <Plus className="size-5" />5 мин
+      <motion.button whileTap={{ scale: 0.94 }} onClick={onMore} aria-label={tr("Добави 5 минути", "Add 5 minutes")} className={`surface-1 flex ${h} ${compact ? "w-[60px]" : "w-[68px]"} shrink-0 flex-col items-center justify-center rounded-full text-[12px] font-semibold`}>
+        <Plus className="size-5" />{tr("5 мин", "5 min")}
       </motion.button>
-      <motion.button whileTap={{ scale: 0.94 }} onClick={onSkip} aria-label={`Пропусни ${activity.label}`} className={`surface-1 flex ${h} ${compact ? "w-[60px]" : "w-[68px]"} shrink-0 flex-col items-center justify-center rounded-full text-[12px] font-semibold`}>
+      <motion.button whileTap={{ scale: 0.94 }} onClick={onSkip} aria-label={tr(`Пропусни ${activity.label}`, `Skip ${activity.label}`)} className={`surface-1 flex ${h} ${compact ? "w-[60px]" : "w-[68px]"} shrink-0 flex-col items-center justify-center rounded-full text-[12px] font-semibold`}>
         <SkipForward className="size-5" />
-        Пропусни
+        {tr("Пропусни", "Skip")}
       </motion.button>
     </div>
   );
@@ -157,7 +161,7 @@ export function UpNext({ items, startFrom, leaveAt }: { items: SessionActivity[]
       </AnimatePresence>
       <li className="flex items-center gap-4 border-t border-line pt-3 text-ink-2">
         <DoorOpen className="size-5 shrink-0" />
-        <span className="flex-1 text-[16px] font-semibold">Излизане от вкъщи</span>
+        <span className="flex-1 text-[16px] font-semibold">{tr("Излизане от вкъщи", "Leaving home")}</span>
         {leaveAt && (
           <span className="tabular w-[4.5rem] text-right text-[15px] font-semibold">
             {clockParts(leaveAt).time}

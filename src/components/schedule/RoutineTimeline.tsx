@@ -1,6 +1,7 @@
 import { KIND } from "@/lib/activities";
 import { clockParts, fmtDuration, MIN } from "@/lib/time";
 import type { ActivityTemplate } from "@/lib/types";
+import { tr } from "@/lib/i18n";
 
 /**
  * A vertical honey rail: each step's segment height is proportional to its
@@ -56,7 +57,7 @@ export function RoutineTimeline({
             <span className="w-[6px] rounded-full border border-dashed border-line-strong" style={{ minHeight: Math.max(18, bufferMinutes * unit) }} />
           </span>
           <span className="flex items-baseline justify-between gap-3 pb-2 text-[14px] text-ink-3">
-            <span>Резервно време</span>
+            <span>{tr("Резервно време", "Buffer")}</span>
             <span className="tabular text-[13px]">{bufferMinutes} min</span>
           </span>
         </li>
@@ -69,7 +70,7 @@ export function RoutineTimeline({
         <span className="flex justify-center">
           <span className="size-3 rounded-full bg-ink ring-4 ring-honey/40" />
         </span>
-        <span className="text-[15px] font-semibold">Излизане</span>
+        <span className="text-[15px] font-semibold">{tr("Излизане", "Leave")}</span>
       </li>
     </ol>
   );

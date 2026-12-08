@@ -16,7 +16,7 @@ import { JwtService } from '@nestjs/jwt';
 import * as bcrypt from 'bcryptjs';
 import type { CookieOptions, Response } from 'express';
 import { CurrentUser } from '../common/request-user';
-import { EventsService } from '../events/events.service';
+import { Lang, tl, type AppLang } from '../common/lang';
 import { toPublicUser, type User } from '../users/user.entity';
 import { UsersService } from '../users/users.service';
 import { AuthGuard, SESSION_COOKIE } from './auth.guard';
@@ -31,7 +31,6 @@ const DUMMY_HASH = bcrypt.hashSync('beeready-timing-dummy', 10);
 export class AuthController {
   constructor(
     private readonly users: UsersService,
-    private readonly events: EventsService,
     private readonly jwt: JwtService,
     private readonly config: ConfigService,
   ) {}
@@ -51,27 +50,25 @@ export class AuthController {
   }
 
   @Post('signup')
-  async signup(@Body() dto: SignupDto, @Res({ passthrough: true }) res: Response) {
+  async signup(@Body() dto: SignupDto, @Res({ passthrough: true }) res: Response, @Lang() lang: AppLang) {
     if (await this.users.emailExists(dto.email)) {
-      throw new ConflictException('Вече има акаунт с този имейл');
+      throw new ConflictException(tl(lang, 'Вече има акаунт с този имейл', 'There is already an account with this email'));
     }
     const user = await this.users.create(dto);
     await this.setSession(res, user);
-    await this.events.log(user.id, 'signup');
     return { user: toPublicUser(user) };
   }
 
   @Post('login')
   @HttpCode(200)
-  async login(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response) {
+  async login(@Body() dto: LoginDto, @Res({ passthrough: true }) res: Response, @Lang() lang: AppLang) {
     const found = await this.users.findByEmailWithPassword(dto.email);
     const ok = await bcrypt.compare(dto.password, found?.passwordHash ?? DUMMY_HASH);
-    if (!found || !ok) throw new UnauthorizedException('Грешен имейл или парола');
-    if (found.disabled) throw new ForbiddenException('Този акаунт е деактивиран');
+    if (!found || !ok) throw new UnauthorizedException(tl(lang, 'Грешен имейл или парола', 'Wrong email or password'));
+    if (found.disabled) throw new ForbiddenException(tl(lang, 'Този акаунт е деактивиран', 'This account has been disabled'));
     const user = (await this.users.findById(found.id))!;
     await this.users.touchLastSeen(user, true);
     await this.setSession(res, user);
-    await this.events.log(user.id, 'login');
     return { user: toPublicUser(user) };
   }
 

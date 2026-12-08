@@ -5,7 +5,7 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { ArrowUp, ImagePlus, RefreshCw, RotateCcw, Timer, X } from "lucide-react";
 import { BeeMascot } from "@/components/mascot/BeeMascot";
 import { Button, IconButton } from "@/components/ui/Button";
-import { g } from "@/lib/i18n";
+import { g, tr } from "@/lib/i18n";
 import { useApp } from "@/lib/store";
 import type { Gender, PhotoRequest } from "@/lib/types";
 
@@ -15,10 +15,10 @@ const TIMERS = [0, 3, 10] as const;
 
 /** What Bibi says at the top of the camera, depending on why it opened. */
 function promptFor(req: PhotoRequest, gender?: Gender): { title: string; hint: string } {
-  if (req.asked) return { title: `Покажи ми ${req.asked.replace(/^(снимка на|снимай)\s+/i, "")}`, hint: `Снимай, когато си ${g(gender, "готова", "готов")}. Ще ти кажа какво мисля.` };
-  if (req.purpose === "look") return { title: "Покажи ми как изглеждаш", hint: "Сложи телефона и пусни таймера за снимка в цял ръст." };
-  if (req.purpose === "schedule") return { title: "Снимай графика", hint: "Направо отпред и добре осветен, за да прочета часовете." };
-  return { title: "Покажи ми каквото искаш", hint: "Тоалет, график, покана, хладилника… Ще помогна с каквото е." };
+  if (req.asked) return { title: tr(`Покажи ми ${req.asked.replace(/^(снимка на|снимай)\s+/i, "")}`, `Show me ${req.asked.replace(/^(снимка на|снимай|a photo of)\s+/i, "")}`), hint: tr(`Снимай, когато си ${g(gender, "готова", "готов")}. Ще ти кажа какво мисля.`, `Take it when you're ready. I'll tell you what I think.`) };
+  if (req.purpose === "look") return { title: tr("Покажи ми как изглеждаш", "Show me how you look"), hint: tr("Сложи телефона и пусни таймера за снимка в цял ръст.", "Prop up your phone and use the timer for a full-length photo.") };
+  if (req.purpose === "schedule") return { title: tr("Снимай графика", "Photograph the schedule"), hint: tr("Направо отпред и добре осветен, за да прочета часовете.", "Straight on and well lit, so I can read the times.") };
+  return { title: tr("Покажи ми каквото искаш", "Show me anything"), hint: tr("Тоалет, график, покана, хладилника… Ще помогна с каквото е.", "An outfit, a schedule, an invitation, your fridge… I'll help with whatever it is.") };
 }
 
 /**
@@ -182,7 +182,7 @@ function CameraSheet({ request, onClose, onCapture, onPickInstead }: CameraProps
       <motion.section
         role="dialog"
         aria-modal="true"
-        aria-label="Камера на Биби"
+        aria-label={tr("Камера на Биби", "Bibi's camera")}
         className="surface-3 flex h-[94dvh] w-full max-w-[560px] flex-col overflow-hidden rounded-t-[34px] sm:h-auto sm:max-h-[92dvh] sm:rounded-[34px]"
         initial={reduce ? { opacity: 0 } : { y: 40, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
@@ -196,9 +196,9 @@ function CameraSheet({ request, onClose, onCapture, onPickInstead }: CameraProps
           </div>
           <div className="min-w-0 flex-1 pt-1">
             <p className="display text-[21px] leading-tight text-ink">{prompt.title}</p>
-            <p className="mt-0.5 text-[13.5px] text-ink-3">{shot ? "Изглежда добре? Добави бележка, ако искаш." : prompt.hint}</p>
+            <p className="mt-0.5 text-[13.5px] text-ink-3">{shot ? tr("Изглежда добре? Добави бележка, ако искаш.", "Looks good? Add a note if you like.") : prompt.hint}</p>
           </div>
-          <IconButton label="Затвори камерата" variant="ghost" className="size-10" onClick={onClose}>
+          <IconButton label={tr("Затвори камерата", "Close camera")} variant="ghost" className="size-10" onClick={onClose}>
             <X className="size-5" />
           </IconButton>
         </header>
@@ -209,30 +209,30 @@ function CameraSheet({ request, onClose, onCapture, onPickInstead }: CameraProps
             ref={video}
             playsInline
             muted
-            aria-label="Изглед от камерата"
+            aria-label={tr("Изглед от камерата", "Camera view")}
             className={`absolute inset-0 size-full object-cover transition-opacity duration-300 ${status === "live" && !shot ? "opacity-100" : "opacity-0"} ${facing === "user" ? "-scale-x-100" : ""}`}
           />
           {shot && (
             // eslint-disable-next-line @next/next/no-img-element -- a local object-URL still
-            <img src={shot.url} alt="Снимката, която направи" className="absolute inset-0 size-full object-cover" />
+            <img src={shot.url} alt={tr("Снимката, която направи", "The photo you took")} className="absolute inset-0 size-full object-cover" />
           )}
 
           {status === "starting" && !shot && (
-            <p className="absolute inset-0 flex items-center justify-center text-[14px] text-ink-3">Включвам камерата…</p>
+            <p className="absolute inset-0 flex items-center justify-center text-[14px] text-ink-3">{tr("Включвам камерата…", "Starting the camera…")}</p>
           )}
 
           {failed && (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 p-6 text-center">
               <p className="display text-[20px] leading-tight text-ink">
-                {status === "denied" ? "Нямам достъп до камерата" : status === "unavailable" ? "Не намирам камера" : "Камерата не тръгна"}
+                {status === "denied" ? tr("Нямам достъп до камерата", "No access to the camera") : status === "unavailable" ? tr("Не намирам камера", "No camera found") : tr("Камерата не тръгна", "The camera didn't start")}
               </p>
               <p className="max-w-[320px] text-[14px] text-ink-2">
                 {status === "denied"
-                  ? "Разреши камерата от иконката до адреса в браузъра или избери снимка от устройството."
-                  : "Можеш да избереш снимка от устройството вместо това."}
+                  ? tr("Разреши камерата от иконката до адреса в браузъра или избери снимка от устройството.", "Allow the camera from the icon next to the browser's address bar, or choose a photo from your device.")
+                  : tr("Можеш да избереш снимка от устройството вместо това.", "You can choose a photo from your device instead.")}
               </p>
               <Button variant="honey" icon={<ImagePlus className="size-4" />} onClick={onPickInstead}>
-                Избери снимка
+                {tr("Избери снимка", "Choose a photo")}
               </Button>
             </div>
           )}
@@ -264,13 +264,13 @@ function CameraSheet({ request, onClose, onCapture, onPickInstead }: CameraProps
               <button
                 type="button"
                 onClick={() => setTimer((t) => TIMERS[(TIMERS.indexOf(t) + 1) % TIMERS.length])}
-                aria-label={timer ? `Таймер ${timer} секунди. Смени` : "Без таймер. Включи таймер"}
+                aria-label={timer ? tr(`Таймер ${timer} секунди. Смени`, `Timer ${timer} seconds. Change`) : tr("Без таймер. Включи таймер", "No timer. Turn on timer")}
                 className="inline-flex h-10 items-center gap-1.5 rounded-full bg-paper/85 px-3.5 text-[13.5px] font-semibold text-ink shadow-1 transition hover:bg-paper"
               >
-                <Timer className="size-4" /> {timer ? `${timer} с` : "Таймер"}
+                <Timer className="size-4" /> {timer ? tr(`${timer} с`, `${timer} s`) : tr("Таймер", "Timer")}
               </button>
               {canFlip && (
-                <IconButton label="Смени камерата" variant="ghost" className="size-10 bg-paper/85 text-ink shadow-1 hover:bg-paper" onClick={() => {
+                <IconButton label={tr("Смени камерата", "Switch camera")} variant="ghost" className="size-10 bg-paper/85 text-ink shadow-1 hover:bg-paper" onClick={() => {
                     setStatus("starting");
                     setFacing((f) => (f === "user" ? "environment" : "user"));
                   }}>
@@ -292,7 +292,7 @@ function CameraSheet({ request, onClose, onCapture, onPickInstead }: CameraProps
               }}
             >
               <label htmlFor="camera-note" className="sr-only">
-                Бележка към Биби
+                {tr("Бележка към Биби", "Note to Bibi")}
               </label>
               <input
                 id="camera-note"
@@ -300,15 +300,15 @@ function CameraSheet({ request, onClose, onCapture, onPickInstead }: CameraProps
                 onChange={(e) => setNote(e.target.value)}
                 maxLength={300}
                 autoComplete="off"
-                placeholder="Бележка (по желание), напр. „за среща довечера“"
+                placeholder={tr("Бележка (по желание), напр. „за среща довечера“", "Note (optional), e.g. “for a date tonight”")}
                 className="surface-1 h-12 rounded-full px-4 text-[15px] text-ink placeholder:text-ink-4 focus:outline-none focus-visible:ring-2 focus-visible:ring-honey"
               />
               <div className="flex items-center gap-2">
                 <Button type="button" variant="outline" icon={<RotateCcw className="size-4" />} onClick={() => setShot(null)}>
-                  Снимай пак
+                  {tr("Снимай пак", "Retake")}
                 </Button>
                 <Button type="submit" variant="honey" className="flex-1" icon={<ArrowUp className="size-4.5" />} autoFocus>
-                  Изпрати на Биби
+                  {tr("Изпрати на Биби", "Use photo")}
                 </Button>
               </div>
             </form>
@@ -319,7 +319,7 @@ function CameraSheet({ request, onClose, onCapture, onPickInstead }: CameraProps
                 onClick={onPickInstead}
                 className="inline-flex items-center gap-1.5 justify-self-start rounded-full px-3 py-2 text-[14px] font-medium text-ink-2 transition hover:bg-ink/[0.05] hover:text-ink"
               >
-                <ImagePlus className="size-4.5" /> Галерия
+                <ImagePlus className="size-4.5" /> {tr("Галерия", "Gallery")}
               </button>
               <motion.button
                 ref={shutter}
@@ -327,12 +327,12 @@ function CameraSheet({ request, onClose, onCapture, onPickInstead }: CameraProps
                 onClick={countdown !== null ? () => setCountdown(null) : press}
                 disabled={status !== "live"}
                 whileTap={reduce ? undefined : { scale: 0.92 }}
-                aria-label={countdown !== null ? "Спри таймера" : timer ? `Снимай след ${timer} секунди` : "Снимай"}
+                aria-label={countdown !== null ? tr("Спри таймера", "Stop timer") : timer ? tr(`Снимай след ${timer} секунди`, `Take photo in ${timer} seconds`) : tr("Снимай", "Take photo")}
                 className="flex size-[76px] items-center justify-center rounded-full ring-4 ring-honey/60 transition disabled:opacity-40"
               >
                 <span className={`block transition-all ${countdown !== null ? "size-7 rounded-[8px] bg-clay" : "btn-honey size-[60px] rounded-full"}`} />
               </motion.button>
-              <span className="hidden justify-self-end pr-2 text-[12.5px] text-ink-4 sm:block">{status === "live" ? "Интервал = снимка" : ""}</span>
+              <span className="hidden justify-self-end pr-2 text-[12.5px] text-ink-4 sm:block">{status === "live" ? tr("Интервал = снимка", "Space = take photo") : ""}</span>
             </div>
           )}
         </div>

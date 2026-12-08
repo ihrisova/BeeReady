@@ -4,9 +4,10 @@ import { activitiesFor, KIND, OCCASIONS } from "./activities";
 import { sampleHistory } from "./sample";
 import { completeCurrent, plausibleActual, rebalance, sessionToHistory, startSession } from "./scheduler";
 import { track } from "./auth";
-import { getState, setState } from "./store";
+import { getState, localize, setState } from "./store";
 import { MIN, uid } from "./time";
-import type { ActiveSession, ActivityTemplate, CalendarItem, ChatMessage, ChatThread, Memory, MemoryCategory, Occasion, PlannedEvent, Profile, Routine } from "./types";
+import type { Language, ActiveSession, ActivityTemplate, CalendarItem, ChatMessage, ChatThread, Memory, MemoryCategory, Occasion, PlannedEvent, Profile, Routine } from "./types";
+import { tr } from "./i18n";
 
 export function completeOnboarding(profile: Profile, memories: Omit<Memory, "id" | "createdAt">[], now: number) {
   const routines: Routine[] = profile.prepFor.slice(0, 4).map((o) => ({
@@ -66,7 +67,7 @@ export function beginRoutine(input: {
   const now = Date.now();
   const session = startSession({ ...input, activities: input.activities.map((a) => ({ ...a, id: uid("act") })), now });
   setState({ session });
-  track("routine_started", { occasion: input.occasion, steps: input.activities.length });
+  track("routine_started");
   return session;
 }
 
@@ -102,7 +103,7 @@ export function completeStep(): { session: ActiveSession; rebalanced: boolean } 
     if (r) {
       const done = s.activities.find((a) => a.status === "active");
       const over = done?.startedAt ? Math.round((now - done.startedAt) / MIN - done.minutes) : 0;
-      r.change.reason = over > 0 ? `${done?.label} отне ${over} мин повече, затова съкратих оставащото, за да си навреме.` : r.change.reason;
+      r.change.reason = over > 0 ? tr(`${done?.label} отне ${over} мин повече, затова съкратих оставащото, за да си навреме.`, `${done?.label} took ${over} min longer, so I shortened what's left to keep you on time.`) : r.change.reason;
       next = r.session;
       rebalanced = true;
     }
@@ -117,7 +118,7 @@ export function finishSession() {
   if (!s.session) return;
   const now = Date.now();
   const entry = sessionToHistory(s.session, now);
-  track("routine_finished", { occasion: s.session.occasion });
+  track("routine_finished");
   let profile = s.profile;
   const learned: Memory[] = [];
   if (profile) {
@@ -129,7 +130,7 @@ export function finishSession() {
       if (Math.abs(act.actual - act.planned) >= 4) {
         learned.push({
           id: uid("mem"),
-          text: `${act.label} обикновено ти отнема около ${act.actual} мин, а не ${act.planned}.`,
+          text: tr(`${act.label} обикновено ти отнема около ${act.actual} мин, а не ${act.planned}.`, `${act.label} usually takes you about ${act.actual} min, not ${act.planned}.`),
           category: "timing",
           source: "learned",
           createdAt: now,
@@ -176,7 +177,7 @@ export function patchMessage(id: string, patch: (m: ChatMessage) => ChatMessage)
 
 /** Title for an archived chat: the person's first message, shortened. */
 function threadTitle(chat: ChatMessage[]): string {
-  const first = chat.find((m) => m.role === "user")?.text ?? chat[0]?.text ?? "Разговор";
+  const first = chat.find((m) => m.role === "user")?.text ?? chat[0]?.text ?? tr("Разговор", "Chat");
   const t = first.replace(/\s+/g, " ").trim();
   return t.length > 60 ? `${t.slice(0, 57).trimEnd()}…` : t;
 }
@@ -264,4 +265,11 @@ export function toggleCalendarDone(id: string, key: string) {
 
 export function removeSampleCalendar() {
   setState((s) => ({ calendar: s.calendar.filter((c) => c.source !== "sample") }));
+}
+
+/* ---------------- Language ---------------- */
+
+/** Switch the app language; default labels and sample titles saved as text follow along. */
+export function setLanguage(lang: Language) {
+  setState((s) => ({ ...localize(s, lang), settings: { ...s.settings, language: lang } }));
 }

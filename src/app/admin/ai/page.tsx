@@ -6,6 +6,7 @@ import { Card, ErrorNote, PageHeader, Pill, useAdminData, withQuery } from "@/co
 import { Button } from "@/components/ui/Button";
 import { api, ApiError } from "@/lib/api";
 import { Dropdown } from "@/components/ui/Dropdown";
+import { tr } from "@/lib/i18n";
 
 /* ---------------- Types (mirror server responses) ---------------- */
 
@@ -61,7 +62,7 @@ function useDebounced<T>(v: T, ms = 300) {
   return d;
 }
 
-const fmtPrice = (n: number | null) => (n === null ? "—" : n === 0 ? "free" : `$${n < 1 ? n.toFixed(2) : n.toFixed(n < 10 ? 2 : 0)}`);
+const fmtPrice = (n: number | null) => (n === null ? "—" : n === 0 ? tr("безплатно", "free") : `$${n < 1 ? n.toFixed(2) : n.toFixed(n < 10 ? 2 : 0)}`);
 
 /* ---------------- Shared audio preview ---------------- */
 
@@ -90,7 +91,7 @@ function usePreview() {
 export default function AiSettingsPage() {
   const { data, error, reload, setData } = useAdminData<Settings>("/admin/settings");
   if (error) return <ErrorNote message={error} onRetry={reload} />;
-  if (!data) return <p className="text-ink-3">Зареждам настройките…</p>;
+  if (!data) return <p className="text-ink-3">{tr("Зареждам настройките…", "Loading settings…")}</p>;
 
   const save = async (patch: Partial<{ openrouterModel: string; elevenlabs: Partial<Settings["elevenlabs"]> }>) => {
     const next = await api<Settings>("/admin/settings", { method: "PUT", json: patch });
@@ -100,11 +101,11 @@ export default function AiSettingsPage() {
 
   return (
     <div>
-      <PageHeader title="AI и глас" subtitle="Избери мозъка и гласа на Биби от каталозите на OpenRouter и ElevenLabs." />
+      <PageHeader title={tr("AI и глас", "AI & voice")} subtitle={tr("Избери мозъка и гласа на Биби от каталозите на OpenRouter и ElevenLabs.", "Choose Bibi's brain and voice from the OpenRouter and ElevenLabs catalogues.")} />
       <div className="grid gap-3 sm:grid-cols-3">
         <KeyStatus ok={data.status.openrouter} label="OpenRouter" envVar="OPENROUTER_API_KEY" />
         <KeyStatus ok={data.status.elevenlabs} label="ElevenLabs" envVar="ELEVENLABS_API_KEY" />
-        <KeyStatus ok={data.status.pinterest} label="Търсене в Pinterest" envVar="PINTEREST_ACCESS_TOKEN" />
+        <KeyStatus ok={data.status.pinterest} label={tr("Търсене в Pinterest", "Pinterest search")} envVar="PINTEREST_ACCESS_TOKEN" />
       </div>
       <div className="mt-3 space-y-3">
         <ModelPicker settings={data} onSave={save} />
@@ -120,7 +121,7 @@ function KeyStatus({ ok, label, envVar }: { ok: boolean; label: string; envVar: 
       {ok ? <CircleCheck className="mt-0.5 size-5 shrink-0 text-sage-ink" /> : <CircleAlert className="mt-0.5 size-5 shrink-0 text-amber-ink" />}
       <div className="min-w-0">
         <p className="font-semibold">{label}</p>
-        <p className="text-[13px] text-ink-3">{ok ? "Ключът е настроен" : <>Добави <code className="rounded bg-paper-2 px-1 text-[12px]">{envVar}</code> в server/.env и рестартирай API-то</>}</p>
+        <p className="text-[13px] text-ink-3">{ok ? tr("Ключът е настроен", "Key is set") : <>{tr("Добави", "Add")} <code className="rounded bg-paper-2 px-1 text-[12px]">{envVar}</code> {tr("в server/.env и рестартирай API-то", "to server/.env and restart the API")}</>}</p>
       </div>
     </Card>
   );
@@ -152,7 +153,7 @@ function ModelPicker({ settings, onSave }: { settings: Settings; onSave: (p: { o
       const r = await api<{ text: string; ms: number }>("/admin/ai/test", { method: "POST", json: { model: settings.openrouterModel } });
       setTest({ ok: true, text: `“${r.text}” · ${(r.ms / 1000).toFixed(1)}s` });
     } catch (e) {
-      setTest({ ok: false, text: e instanceof ApiError && e.status === 503 ? "Добави OPENROUTER_API_KEY, за да тестваш." : e instanceof Error ? e.message : "Тестът не успя" });
+      setTest({ ok: false, text: e instanceof ApiError && e.status === 503 ? tr("Добави OPENROUTER_API_KEY, за да тестваш.", "Add OPENROUTER_API_KEY to test.") : e instanceof Error ? e.message : tr("Тестът не успя", "The test failed") });
     } finally {
       setBusy(null);
     }
@@ -163,28 +164,28 @@ function ModelPicker({ settings, onSave }: { settings: Settings; onSave: (p: { o
     <Card>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-display text-[22px] font-bold tracking-[-0.02em]">Мозъкът на Биби</h2>
-          <p className="text-[13.5px] text-ink-3">Използва се за свободен разговор и за предлагане на търсения в Pinterest.</p>
+          <h2 className="font-display text-[22px] font-bold tracking-[-0.02em]">{tr("Мозъкът на Биби", "Bibi's brain")}</h2>
+          <p className="text-[13.5px] text-ink-3">{tr("Използва се за свободен разговор и за предлагане на търсения в Pinterest.", "Used for open-ended chat and for suggesting Pinterest searches.")}</p>
         </div>
         <div className="flex items-center gap-2">
           <span className="rounded-full bg-paper-2 px-3 py-1.5 font-mono text-[12.5px]">{settings.openrouterModel}</span>
           <Button size="sm" variant="outline" onClick={runTest} disabled={busy !== null}>
-            {busy === "test" ? "Тествам…" : "Тест"}
+            {busy === "test" ? tr("Тествам…", "Testing…") : tr("Тест", "Test")}
           </Button>
         </div>
       </div>
       {test && <p className={`mt-3 rounded-2xl px-3.5 py-2 text-[13.5px] ${test.ok ? "bg-sage/25 text-sage-ink" : "bg-clay/20 text-clay-ink"}`}>{test.text}</p>}
 
       <div className="mt-4 flex flex-wrap items-center gap-3">
-        <SearchBox value={search} onChange={setSearch} placeholder="Търси модели: claude, gpt, llama, gemini…" label="Търси модели в OpenRouter" />
+        <SearchBox value={search} onChange={setSearch} placeholder={tr("Търси модели: claude, gpt, llama, gemini…", "Search models: claude, gpt, llama, gemini…")} label={tr("Търси модели в OpenRouter", "Search OpenRouter models")} />
         <label className="flex items-center gap-2 text-[13.5px] text-ink-2">
           <input type="checkbox" checked={freeOnly} onChange={(e) => setFreeOnly(e.target.checked)} className="size-4 accent-[var(--honey-deep)]" />
-          Само безплатни
+          {tr("Само безплатни", "Free only")}
         </label>
       </div>
       {models.error && <div className="mt-3"><ErrorNote message={models.error} onRetry={models.reload} /></div>}
       <ul className="mt-3 max-h-[380px] divide-y divide-line overflow-y-auto rounded-2xl border border-line">
-        {models.loading && !models.data && <li className="px-4 py-6 text-center text-[14px] text-ink-3">Зареждам моделите…</li>}
+        {models.loading && !models.data && <li className="px-4 py-6 text-center text-[14px] text-ink-3">{tr("Зареждам моделите…", "Loading models…")}</li>}
         {items.map((m) => {
           const current = m.id === settings.openrouterModel;
           return (
@@ -192,27 +193,27 @@ function ModelPicker({ settings, onSave }: { settings: Settings; onSave: (p: { o
               <div className="min-w-0 flex-1">
                 <p className="flex flex-wrap items-center gap-2 text-[14.5px] font-semibold">
                   {m.name}
-                  {m.free && <Pill className="bg-sage/35 text-sage-ink">Безплатен</Pill>}
+                  {m.free && <Pill className="bg-sage/35 text-sage-ink">{tr("Безплатен", "Free")}</Pill>}
                 </p>
                 <p className="truncate font-mono text-[12px] text-ink-3">{m.id}</p>
                 <p className="mt-0.5 text-[12.5px] text-ink-3">
-                  {m.contextLength ? `${Math.round(m.contextLength / 1000)}k context · ` : ""}
+                  {m.contextLength ? tr(`${Math.round(m.contextLength / 1000)}k контекст · `, `${Math.round(m.contextLength / 1000)}k context · `) : ""}
                   {fmtPrice(m.promptPrice)} in / {fmtPrice(m.completionPrice)} out per 1M tokens
                 </p>
               </div>
               {current ? (
                 <span className="flex items-center gap-1 text-[13px] font-semibold text-sage-ink">
-                  <Check className="size-4" /> Използва се
+                  <Check className="size-4" /> {tr("Използва се", "In use")}
                 </span>
               ) : (
                 <Button size="sm" variant="outline" disabled={busy !== null} onClick={() => use(m.id)}>
-                  {busy === m.id ? "Запазване…" : "Избери"}
+                  {busy === m.id ? tr("Запазване…", "Saving…") : tr("Избери", "Choose")}
                 </Button>
               )}
             </li>
           );
         })}
-        {models.data && items.length === 0 && <li className="px-4 py-6 text-center text-[14px] text-ink-3">Няма съвпадащи модели.</li>}
+        {models.data && items.length === 0 && <li className="px-4 py-6 text-center text-[14px] text-ink-3">{tr("Няма съвпадащи модели.", "No matching models.")}</li>}
       </ul>
       {models.data && <p className="mt-2 text-[12.5px] text-ink-3">{models.data.total} models match on OpenRouter.</p>}
     </Card>
@@ -241,9 +242,9 @@ function VoicePicker({ settings, onSave, onChanged }: { settings: Settings; onSa
     try {
       const s = await api<Settings>("/admin/voices/use", { method: "POST", json: { voiceId: v.voiceId, source: v.source, publicOwnerId: v.publicOwnerId, name: v.name, previewUrl: v.previewUrl } });
       onChanged(s);
-      setMsg({ ok: true, text: `Биби вече говори с гласа на ${v.name}.` });
+      setMsg({ ok: true, text: tr(`Биби вече говори с гласа на ${v.name}.`, `Bibi now speaks with ${v.name}'s voice.`) });
     } catch (e) {
-      setMsg({ ok: false, text: e instanceof ApiError && e.status === 503 ? "Добави ELEVENLABS_API_KEY, за да ползваш гласове от библиотеката." : e instanceof Error ? e.message : "Не успях да сменя гласа" });
+      setMsg({ ok: false, text: e instanceof ApiError && e.status === 503 ? tr("Добави ELEVENLABS_API_KEY, за да ползваш гласове от библиотеката.", "Add ELEVENLABS_API_KEY to use library voices.") : e instanceof Error ? e.message : tr("Не успях да сменя гласа", "Couldn't change the voice") });
     } finally {
       setBusy(null);
     }
@@ -254,13 +255,13 @@ function VoicePicker({ settings, onSave, onChanged }: { settings: Settings; onSa
     setMsg(null);
     try {
       const res = await fetch("/api/admin/voices/preview", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({}) });
-      if (res.status === 503) throw new Error("Добави ELEVENLABS_API_KEY, за да чуеш гласа.");
-      if (!res.ok) throw new Error(`Прослушването не успя (${res.status})`);
+      if (res.status === 503) throw new Error(tr("Добави ELEVENLABS_API_KEY, за да чуеш гласа.", "Add ELEVENLABS_API_KEY to hear the voice."));
+      if (!res.ok) throw new Error(tr(`Прослушването не успя (${res.status})`, `Preview failed (${res.status})`));
       if (testUrl.current) URL.revokeObjectURL(testUrl.current);
       testUrl.current = URL.createObjectURL(await res.blob());
       play("__test", testUrl.current);
     } catch (e) {
-      setMsg({ ok: false, text: e instanceof Error ? e.message : "Прослушването не успя" });
+      setMsg({ ok: false, text: e instanceof Error ? e.message : tr("Прослушването не успя", "Preview failed") });
     } finally {
       setBusy(null);
     }
@@ -270,7 +271,7 @@ function VoicePicker({ settings, onSave, onChanged }: { settings: Settings; onSa
     setBusy("tuning");
     try {
       await onSave({ elevenlabs: { tuning } });
-      setMsg({ ok: true, text: "Настройките на гласа са запазени." });
+      setMsg({ ok: true, text: tr("Настройките на гласа са запазени.", "Voice settings saved.") });
     } finally {
       setBusy(null);
     }
@@ -282,18 +283,18 @@ function VoicePicker({ settings, onSave, onChanged }: { settings: Settings; onSa
     <Card>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-display text-[22px] font-bold tracking-[-0.02em]">Гласът на Биби (по подразбиране)</h2>
-          <p className="text-[13.5px] text-ink-3">Търси в своите гласове в ElevenLabs или в публичната библиотека. Потребителите могат да изберат свой глас от профила си.</p>
+          <h2 className="font-display text-[22px] font-bold tracking-[-0.02em]">{tr("Гласът на Биби (по подразбиране)", "Bibi's voice (default)")}</h2>
+          <p className="text-[13.5px] text-ink-3">{tr("Търси в своите гласове в ElevenLabs или в публичната библиотека. Потребителите могат да изберат свой глас от профила си.", "Search your ElevenLabs voices or the public library. Users can pick their own voice in their profile.")}</p>
         </div>
         <div className="flex items-center gap-2">
           {cur.previewUrl && (
-            <button onClick={() => play(`cur-${cur.voiceId}`, cur.previewUrl!)} aria-label={`Пусни пример на ${cur.name}`} className="flex size-9 items-center justify-center rounded-full border border-line-strong bg-card hover:bg-paper-2">
+            <button onClick={() => play(`cur-${cur.voiceId}`, cur.previewUrl!)} aria-label={tr(`Пусни пример на ${cur.name}`, `Play a sample of ${cur.name}`)} className="flex size-9 items-center justify-center rounded-full border border-line-strong bg-card hover:bg-paper-2">
               {playing === `cur-${cur.voiceId}` ? <Pause className="size-4" /> : <Play className="size-4" />}
             </button>
           )}
           <span className="rounded-full bg-paper-2 px-3 py-1.5 text-[13px] font-semibold">{cur.name}</span>
           <Button size="sm" variant="outline" icon={<Volume2 className="size-4" />} onClick={testVoice} disabled={busy !== null}>
-            {busy === "test" ? "Генерирам…" : playing === "__test" ? "Пуска се" : "Чуй Биби"}
+            {busy === "test" ? tr("Генерирам…", "Generating…") : playing === "__test" ? tr("Пуска се", "Playing") : tr("Чуй Биби", "Hear Bibi")}
           </Button>
         </div>
       </div>
@@ -302,22 +303,22 @@ function VoicePicker({ settings, onSave, onChanged }: { settings: Settings; onSa
       <div className="mt-4 grid gap-4 lg:grid-cols-[1fr_260px]">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <div className="flex rounded-full border border-line-strong bg-card p-1" role="tablist" aria-label="Източник на гласове">
+            <div className="flex rounded-full border border-line-strong bg-card p-1" role="tablist" aria-label={tr("Източник на гласове", "Voice source")}>
               {(["mine", "library"] as const).map((s) => (
                 <button key={s} role="tab" aria-selected={source === s} onClick={() => {
                     setSource(s);
                     setPage(0);
                   }} className={`h-8 rounded-full px-3.5 text-[13px] font-semibold ${source === s ? "border border-ink bg-honey text-on-honey" : "text-ink-2"}`}>
-                  {s === "mine" ? "Моите гласове" : "Библиотека"}
+                  {s === "mine" ? tr("Моите гласове", "My voices") : tr("Библиотека", "Library")}
                 </button>
               ))}
             </div>
             <SearchBox value={search} onChange={(v) => {
               setSearch(v);
               setPage(0);
-            }} placeholder={source === "library" ? "warm, calm, bulgarian, narrator…" : "Търси в моите гласове"} label="Търси гласове" />
+            }} placeholder={source === "library" ? "warm, calm, bulgarian, narrator…" : tr("Търси в моите гласове", "Search my voices")} label={tr("Търси гласове", "Search voices")} />
             <Dropdown
-              label="Пол"
+              label={tr("Пол", "Gender")}
               hideLabel
               size="sm"
               value={gender || "any"}
@@ -326,16 +327,16 @@ function VoicePicker({ settings, onSave, onChanged }: { settings: Settings; onSa
                 setPage(0);
               }}
               options={[
-                { value: "any", label: "Всеки глас" },
-                { value: "female", label: "Женски" },
-                { value: "male", label: "Мъжки" },
-                { value: "neutral", label: "Неутрален" },
+                { value: "any", label: tr("Всеки глас", "Any voice") },
+                { value: "female", label: tr("Женски", "Female") },
+                { value: "male", label: tr("Мъжки", "Male") },
+                { value: "neutral", label: tr("Неутрален", "Neutral") },
               ]}
             />
           </div>
           {voices.error && (
             <div className="mt-3">
-              <ErrorNote message={voices.error.includes("503") || voices.error.toLowerCase().includes("configured") ? "Добави ELEVENLABS_API_KEY, за да видиш своите гласове — библиотеката работи и без него." : voices.error} onRetry={voices.reload} />
+              <ErrorNote message={voices.error.includes("503") || voices.error.toLowerCase().includes("configured") ? tr("Добави ELEVENLABS_API_KEY, за да видиш своите гласове — библиотеката работи и без него.", "Add ELEVENLABS_API_KEY to see your voices — the library works without it.") : voices.error} onRetry={voices.reload} />
             </div>
           )}
           {voices.data?.limited && (
@@ -344,7 +345,7 @@ function VoicePicker({ settings, onSave, onChanged }: { settings: Settings; onSa
             </p>
           )}
           <ul className="mt-3 grid max-h-[460px] gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
-            {voices.loading && !voices.data && <li className="col-span-full py-6 text-center text-[14px] text-ink-3">Зареждам гласовете…</li>}
+            {voices.loading && !voices.data && <li className="col-span-full py-6 text-center text-[14px] text-ink-3">{tr("Зареждам гласовете…", "Loading voices…")}</li>}
             {voices.data?.items.map((v) => {
               const current = v.voiceId === cur.voiceId;
               const tags = [v.labels.gender, v.labels.accent, v.labels.age, v.labels.use_case ?? v.labels.useCase, v.language].filter(Boolean).slice(0, 4);
@@ -353,7 +354,7 @@ function VoicePicker({ settings, onSave, onChanged }: { settings: Settings; onSa
                   <button
                     onClick={() => v.previewUrl && play(v.voiceId, v.previewUrl)}
                     disabled={!v.previewUrl}
-                    aria-label={`Пусни пример на ${v.name}`}
+                    aria-label={tr(`Пусни пример на ${v.name}`, `Play a sample of ${v.name}`)}
                     className="flex size-10 shrink-0 items-center justify-center rounded-full bg-honey text-on-honey disabled:opacity-40"
                   >
                     {playing === v.voiceId ? <Pause className="size-4" /> : <Play className="size-4" />}
@@ -372,26 +373,26 @@ function VoicePicker({ settings, onSave, onChanged }: { settings: Settings; onSa
                   <div className="shrink-0 self-center">
                     {current ? (
                       <span className="flex items-center gap-1 text-[12.5px] font-semibold text-sage-ink">
-                        <Check className="size-4" /> Използва се
+                        <Check className="size-4" /> {tr("Използва се", "In use")}
                       </span>
                     ) : (
                       <Button size="sm" variant="outline" disabled={busy !== null} onClick={() => use(v)}>
-                        {busy === v.voiceId ? "…" : "Избери"}
+                        {busy === v.voiceId ? "…" : tr("Избери", "Choose")}
                       </Button>
                     )}
                   </div>
                 </li>
               );
             })}
-            {voices.data?.items.length === 0 && <li className="col-span-full py-6 text-center text-[14px] text-ink-3">Няма съвпадащи гласове.</li>}
+            {voices.data?.items.length === 0 && <li className="col-span-full py-6 text-center text-[14px] text-ink-3">{tr("Няма съвпадащи гласове.", "No matching voices.")}</li>}
           </ul>
           {voices.data && (page > 0 || voices.data.hasMore) && (
             <div className="mt-3 flex justify-end gap-2">
               <Button size="sm" variant="outline" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
-                Предишни
+                {tr("Предишни", "Previous")}
               </Button>
               <Button size="sm" variant="outline" disabled={!voices.data.hasMore} onClick={() => setPage((p) => p + 1)}>
-                Още гласове
+                {tr("Още гласове", "More voices")}
               </Button>
             </div>
           )}
@@ -400,11 +401,11 @@ function VoicePicker({ settings, onSave, onChanged }: { settings: Settings; onSa
         <div className="space-y-4">
           <div>
             <label htmlFor="tts-model" className="text-[13px] font-semibold">
-              Модел за реч
+              {tr("Модел за реч", "Speech model")}
             </label>
             {settings.status.elevenlabs ? (
               <Dropdown
-                label="Модел за реч"
+                label={tr("Модел за реч", "Speech model")}
                 hideLabel
                 size="sm"
                 className="mt-1 flex w-full [&>button]:w-full [&>button]:justify-between"
@@ -419,15 +420,15 @@ function VoicePicker({ settings, onSave, onChanged }: { settings: Settings; onSa
               <p className="mt-1 rounded-xl bg-paper-2 px-3 py-2 font-mono text-[12.5px]">{settings.elevenlabs.modelId}</p>
             )}
           </div>
-          <Slider label="Стабилност" hint="По-ниско = по-изразително" value={tuning.stability} onChange={(v) => setTuning((t) => ({ ...t, stability: v }))} />
-          <Slider label="Сходство" hint="Колко точно да следва гласа" value={tuning.similarityBoost} onChange={(v) => setTuning((t) => ({ ...t, similarityBoost: v }))} />
-          <Slider label="Стил" hint="Колко да се подчертава стилът на гласа" value={tuning.style} onChange={(v) => setTuning((t) => ({ ...t, style: v }))} />
+          <Slider label={tr("Стабилност", "Stability")} hint={tr("По-ниско = по-изразително", "Lower = more expressive")} value={tuning.stability} onChange={(v) => setTuning((t) => ({ ...t, stability: v }))} />
+          <Slider label={tr("Сходство", "Similarity")} hint={tr("Колко точно да следва гласа", "How closely to follow the voice")} value={tuning.similarityBoost} onChange={(v) => setTuning((t) => ({ ...t, similarityBoost: v }))} />
+          <Slider label={tr("Стил", "Style")} hint={tr("Колко да се подчертава стилът на гласа", "How much to emphasise the voice's style")} value={tuning.style} onChange={(v) => setTuning((t) => ({ ...t, style: v }))} />
           <label className="flex items-center gap-2 text-[13.5px]">
             <input type="checkbox" checked={tuning.speakerBoost} onChange={(e) => setTuning((t) => ({ ...t, speakerBoost: e.target.checked }))} className="size-4 accent-[var(--honey-deep)]" />
-            Усилване на говорителя
+            {tr("Усилване на говорителя", "Speaker boost")}
           </label>
           <Button size="sm" variant="honey" className="w-full" disabled={!tuningDirty || busy !== null} onClick={saveTuning}>
-            {busy === "tuning" ? "Запазване…" : "Запази настройките на гласа"}
+            {busy === "tuning" ? tr("Запазване…", "Saving…") : tr("Запази настройките на гласа", "Save voice settings")}
           </Button>
         </div>
       </div>

@@ -150,10 +150,13 @@ export async function logout() {
   set({ status: "anon", user: null, synced: false });
 }
 
-/** Fire-and-forget analytics event for the admin dashboard. */
-export function track(type: "routine_started" | "routine_finished" | "bug_reported" | "pip_chat", meta?: Record<string, unknown>) {
-  if (auth.status !== "authed") return;
-  void api("/events", { method: "POST", json: { type, meta } }).catch(() => {});
+/**
+ * Anonymous usage count for the admin dashboard: only the type is sent, and the server stores it
+ * without the person. Skipped when the person turned "Share anonymous usage" off in Profile.
+ */
+export function track(type: "routine_started" | "routine_finished") {
+  if (auth.status !== "authed" || getState().settings.shareUsage === false) return;
+  void api("/events", { method: "POST", json: { type } }).catch(() => {});
 }
 
 export function useAuth(): AuthState {

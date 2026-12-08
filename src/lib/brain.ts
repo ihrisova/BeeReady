@@ -10,7 +10,7 @@
  * Cyrillic as word characters, so word matching uses Unicode lookarounds (`word`, `stem`).
  */
 import { activitiesFor, detectKind, detectOccasion, KIND, makeActivity, OCCASIONS } from "./activities";
-import { g, plural } from "./i18n";
+import { g, plural, tr } from "./i18n";
 import { activeIndex, addActivity, learnedEstimates, planOptions, project, rebalance, recommendedStart, resizeActivity, skipActivity, completeCurrent } from "./scheduler";
 import { fmtClock, fmtDuration, MIN } from "./time";
 import type { ActiveSession, AssistantCard, HistoryEntry, MascotState, MemoryCategory, Occasion, PlannedEvent, Profile } from "./types";
@@ -115,10 +115,10 @@ function capitalise(s: string) {
 function voice(profile: Profile | null) {
   const tone = profile?.coachTone ?? "gentle";
   return {
-    ok: tone === "direct" ? "Готово." : tone === "cheerful" ? "Супер!" : "Всичко е наред.",
-    calm: tone === "direct" ? "В график си." : tone === "cheerful" ? "Справяш се чудесно — точно в график!" : "Имаш време.",
-    tight: tone === "direct" ? "На косъм е. Продължавай." : "Малко е на косъм, но е напълно постижимо.",
-    late: tone === "direct" ? "Изоставаш. Ето решението." : "Леко изоставаме — имам план.",
+    ok: tone === "direct" ? tr("Готово.", "Done.") : tone === "cheerful" ? tr("Супер!", "Great!") : tr("Всичко е наред.", "All good."),
+    calm: tone === "direct" ? tr("В график си.", "You're on schedule.") : tone === "cheerful" ? tr("Справяш се чудесно — точно в график!", "You're doing great — right on schedule!") : tr("Имаш време.", "You have time."),
+    tight: tone === "direct" ? tr("На косъм е. Продължавай.", "It's tight. Keep going.") : tr("Малко е на косъм, но е напълно постижимо.", "It's a bit tight, but totally doable."),
+    late: tone === "direct" ? tr("Изоставаш. Ето решението.", "You're behind. Here's the fix.") : tr("Леко изоставаме — имам план.", "We're a little behind — I have a plan."),
   };
 }
 
@@ -148,16 +148,16 @@ export function think(input: string, ctx: BrainContext): BrainResult {
   const t = text.toLowerCase();
   const v = voice(ctx.profile);
   const s = ctx.session;
-  const ready = g(ctx.profile?.gender, "готова", "готов");
+  const ready = tr(g(ctx.profile?.gender, "готова", "готов"), "ready");
 
-  if (!text) return { text: "Слушам те, когато си готова.", mood: "idle" };
+  if (!text) return { text: tr("Слушам те, когато си готова.", "I'm listening whenever you're ready."), mood: "idle" };
 
   /* ---- Bibi asks to see a photo ---- */
   if (LOOK_CHECK.test(t)) {
     const step = s && !s.completedAt ? s.activities.find((a) => a.status === "active") : undefined;
-    const what = /грим|make-?up/u.test(t) ? "грима ти" : /кос|прическ|hair/u.test(t) ? "косата ти" : /нокт|nails/u.test(t) ? "ноктите ти" : step && ["makeup", "hair", "nails"].includes(step.kind) ? `${step.label.toLowerCase()}` : "тоалета ти";
+    const what = /грим|make-?up/u.test(t) ? tr("грима ти", "your make-up") : /кос|прическ|hair/u.test(t) ? tr("косата ти", "your hair") : /нокт|nails/u.test(t) ? tr("ноктите ти", "your nails") : step && ["makeup", "hair", "nails"].includes(step.kind) ? `${step.label.toLowerCase()}` : tr("тоалета ти", "your outfit");
     return {
-      text: `С удоволствие! Покажи ми ${what} и ще ти кажа честно какво мисля.`,
+      text: tr(`С удоволствие! Покажи ми ${what} и ще ти кажа честно какво мисля.`, `Happy to! Show me ${what} and I'll tell you honestly what I think.`),
       mood: "listening",
       cards: [{ type: "photo-request", asked: what, purpose: "look" }],
     };
@@ -165,9 +165,9 @@ export function think(input: string, ctx: BrainContext): BrainResult {
   if (SHOW.test(t)) {
     const schedule = SCHEDULE_WORDS.test(t);
     return {
-      text: schedule ? "Супер, снимай графика и ще го добавя в календара ти." : "Давай, покажи ми! Ще погледна и ще помогна.",
+      text: schedule ? tr("Супер, снимай графика и ще го добавя в календара ти.", "Great, take a photo of the schedule and I'll add it to your calendar.") : tr("Давай, покажи ми! Ще погледна и ще помогна.", "Go on, show me! I'll take a look and help."),
       mood: "listening",
-      cards: [{ type: "photo-request", asked: schedule ? "графика ти" : "снимката", purpose: schedule ? "schedule" : "any" }],
+      cards: [{ type: "photo-request", asked: schedule ? tr("графика ти", "your schedule") : tr("снимката", "the photo"), purpose: schedule ? "schedule" : "any" }],
     };
   }
 
@@ -178,28 +178,28 @@ export function think(input: string, ctx: BrainContext): BrainResult {
     // Named a step that isn't (or is no longer) in this routine: say so, never touch another step.
     const missingNamed = kind && !target && !ADD.test(t) ? KIND[kind].label : null;
     if (missingNamed && (SKIP.test(t) || MORE_TIME.test(t))) {
-      return { text: `${missingNamed} вече не е в тази рутина, затова не промених нищо.`, mood: "idle" };
+      return { text: tr(`${missingNamed} вече не е в тази рутина, затова не промених нищо.`, `${missingNamed} isn't in this routine any more, so I didn't change anything.`), mood: "idle" };
     }
 
     if (SKIP.test(t)) {
       const victim = target ?? s.activities[activeIndex(s)];
-      if (!victim) return { text: "Няма какво повече да пропуснем.", mood: "idle" };
+      if (!victim) return { text: tr("Няма какво повече да пропуснем.", "There's nothing else to skip."), mood: "idle" };
       const next = skipActivity(s, victim.id, ctx.now);
-      return { text: `Пропуснах ${victim.label.toLowerCase()}. ${v.ok}`, mood: "speaking", session: next, cards: [{ type: "change", change: next.changes[next.changes.length - 1] }] };
+      return { text: tr(`Пропуснах ${victim.label.toLowerCase()}. ${v.ok}`, `Skipped ${victim.label.toLowerCase()}. ${v.ok}`), mood: "speaking", session: next, cards: [{ type: "change", change: next.changes[next.changes.length - 1] }] };
     }
 
     if (MORE_TIME.test(t)) {
       const victim = target ?? s.activities[activeIndex(s)];
-      if (!victim) return { text: "В момента нищо не тече.", mood: "idle" };
+      if (!victim) return { text: tr("В момента нищо не тече.", "Nothing is running right now."), mood: "idle" };
       const add = parseMinutes(t) ?? 5;
-      let next = resizeActivity(s, victim.id, victim.minutes + add, ctx.now, `Поиска още ${add} мин за ${victim.label.toLowerCase()}.`);
-      const r = rebalance(next, ctx.now, `За да има време за ${victim.label.toLowerCase()}, съкратих следващите стъпки.`);
+      let next = resizeActivity(s, victim.id, victim.minutes + add, ctx.now, tr(`Поиска още ${add} мин за ${victim.label.toLowerCase()}.`, `You asked for ${add} more min for ${victim.label.toLowerCase()}.`));
+      const r = rebalance(next, ctx.now, tr(`За да има време за ${victim.label.toLowerCase()}, съкратих следващите стъпки.`, `To make time for ${victim.label.toLowerCase()}, I shortened the next steps.`));
       if (r) next = r.session;
       const p = project(next, ctx.now);
       const change = next.changes[next.changes.length - 1];
       const merged = r ? { ...change, deltas: [...s.activities.filter((a) => a.id === victim.id).map((a) => ({ activityId: a.id, label: a.label, from: a.minutes, to: a.minutes + add })), ...change.deltas] } : change;
       return {
-        text: `+${add} мин за ${victim.label.toLowerCase()}. ${p.risk === "late" ? "Така ще закъснееш малко." : r ? "Взех време от другаде." : v.calm}`,
+        text: tr(`+${add} мин за ${victim.label.toLowerCase()}. ${p.risk === "late" ? "Така ще закъснееш малко." : r ? "Взех време от другаде." : v.calm}`, `+${add} min for ${victim.label.toLowerCase()}. ${p.risk === "late" ? "That makes you a little late." : r ? "I took the time from elsewhere." : v.calm}`),
         mood: p.risk === "late" ? "concern" : "speaking",
         session: next,
         cards: [{ type: "change", change: merged }],
@@ -210,20 +210,20 @@ export function think(input: string, ctx: BrainContext): BrainResult {
       const act = makeActivity(kind, parseMinutes(t) ?? undefined);
       const next = addActivity(s, act, ctx.now);
       const p = project(next, ctx.now);
-      return { text: `Добавих ${act.label.toLowerCase()} — ${act.minutes} мин. ${p.risk === "calm" ? v.calm : v.tight}`, mood: "speaking", session: next, cards: [{ type: "change", change: next.changes[next.changes.length - 1] }] };
+      return { text: tr(`Добавих ${act.label.toLowerCase()} — ${act.minutes} мин. ${p.risk === "calm" ? v.calm : v.tight}`, `Added ${act.label.toLowerCase()} — ${act.minutes} min. ${p.risk === "calm" ? v.calm : v.tight}`), mood: "speaking", session: next, cards: [{ type: "change", change: next.changes[next.changes.length - 1] }] };
     }
 
     if (STATUS.test(t)) {
       const p = project(s, ctx.now);
       const line = p.risk === "calm" ? v.calm : p.risk === "tight" ? v.tight : v.late;
-      return { text: `${line} Ще си ${ready} в ${fmtClock(p.finishAt)}.`, mood: p.risk === "late" ? "concern" : "speaking", cards: [riskCard(s, ctx.now)] };
+      return { text: tr(`${line} Ще си ${ready} в ${fmtClock(p.finishAt)}.`, `${line} You'll be ${ready} at ${fmtClock(p.finishAt)}.`), mood: p.risk === "late" ? "concern" : "speaking", cards: [riskCard(s, ctx.now)] };
     }
 
     if (LATE.test(t)) {
-      const r = rebalance(s, ctx.now, "Каза, че изоставаш, затова съкратих оставащото.");
+      const r = rebalance(s, ctx.now, tr("Каза, че изоставаш, затова съкратих оставащото.", "You said you're behind, so I shortened what's left."));
       const p = project(r?.session ?? s, ctx.now);
       return {
-        text: r ? `${v.late} Съкратих ${plural(r.change.deltas.length, "стъпка", "стъпки")}.` : p.risk === "calm" ? `Всъщност ${v.calm.charAt(0).toLowerCase()}${v.calm.slice(1)}` : "Няма много за съкращаване — помисли дали да пропуснеш нещо по желание.",
+        text: r ? tr(`${v.late} Съкратих ${plural(r.change.deltas.length, "стъпка", "стъпки")}.`, `${v.late} I shortened ${plural(r.change.deltas.length, "step", "steps")}.`) : p.risk === "calm" ? tr(`Всъщност ${v.calm.charAt(0).toLowerCase()}${v.calm.slice(1)}`, `Actually, ${v.calm.charAt(0).toLowerCase()}${v.calm.slice(1)}`) : tr("Няма много за съкращаване — помисли дали да пропуснеш нещо по желание.", "There isn't much to shorten — think about skipping something optional."),
         mood: r || p.risk !== "calm" ? "concern" : "speaking",
         session: r?.session,
         cards: [...(r ? [{ type: "change" as const, change: r.change }] : []), riskCard(r?.session ?? s, ctx.now)],
@@ -232,11 +232,11 @@ export function think(input: string, ctx: BrainContext): BrainResult {
 
     if (DONE.test(t)) {
       const cur = s.activities[activeIndex(s)];
-      if (!cur) return { text: "Това е всичко!", mood: "success" };
+      if (!cur) return { text: tr("Това е всичко!", "That's everything!"), mood: "success" };
       const next = completeCurrent(s, ctx.now);
       const upcoming = next.activities[activeIndex(next)];
       return {
-        text: upcoming ? `Браво. Следва: ${upcoming.label.toLowerCase()}, ${upcoming.minutes} мин.` : `Това е всичко — ${ready} си!`,
+        text: upcoming ? tr(`Браво. Следва: ${upcoming.label.toLowerCase()}, ${upcoming.minutes} мин.`, `Well done. Next: ${upcoming.label.toLowerCase()}, ${upcoming.minutes} min.`) : tr(`Това е всичко — ${ready} си!`, `That's everything — you're ${ready}!`),
         mood: upcoming ? "speaking" : "success",
         session: next,
       };
@@ -253,7 +253,7 @@ export function think(input: string, ctx: BrainContext): BrainResult {
     const raw = pref[1].replace(/[.!]+$/, "");
     const fact = /^i /.test(raw) ? `You ${raw.slice(2)}` : capitalise(raw.replace(/^аз /u, ""));
     return {
-      text: "Да запомня ли това?",
+      text: tr("Да запомня ли това?", "Shall I remember this?"),
       mood: "listening",
       cards: [{ type: "confirm-memory", text: fact, category: categorise(raw) }],
     };
@@ -264,7 +264,7 @@ export function think(input: string, ctx: BrainContext): BrainResult {
     const occasion = detectOccasion(t) ?? "dinner";
     const mins = parseMinutes(t) ?? 15;
     return {
-      text: "Ето няколко търсения, съобразени с времето, което имаш.",
+      text: tr("Ето няколко търсения, съобразени с времето, което имаш.", "Here are a few searches that fit the time you have."),
       mood: "speaking",
       cards: [{ type: "inspiration", queries: inspirationQueries(occasion, mins, t) }],
     };
@@ -279,7 +279,7 @@ export function think(input: string, ctx: BrainContext): BrainResult {
       const minutes = learned ? learned.actual : base;
       const range: [number, number] = learned ? learned.spread : [Math.round(base * 0.8), Math.round(base * 1.25)];
       return {
-        text: `${KIND[kind].label} обикновено ти отнема около ${minutes} минути.`,
+        text: tr(`${KIND[kind].label} обикновено ти отнема около ${minutes} минути.`, `${KIND[kind].label} usually takes you about ${minutes} minutes.`),
         mood: "speaking",
         cards: [{
           type: "estimate",
@@ -287,7 +287,7 @@ export function think(input: string, ctx: BrainContext): BrainResult {
           kind,
           minutes,
           range,
-          basis: learned ? `Според последните ти ${learned.samples} рутини.` : "Според това, което ми каза при настройката.",
+          basis: learned ? tr(`Според последните ти ${learned.samples} рутини.`, `Based on your last ${learned.samples} routines.`) : tr("Според това, което ми каза при настройката.", "Based on what you told me during setup."),
         }],
       };
     }
@@ -299,7 +299,7 @@ export function think(input: string, ctx: BrainContext): BrainResult {
   if (at || occasion || PLAN.test(t)) {
     if (!at) {
       return {
-        text: occasion ? `${OCCASIONS[occasion].label} — чудесно. В колко часа трябва да си там?` : "С удоволствие ще планирам. Какво е събитието и в колко часа трябва да си там?",
+        text: occasion ? tr(`${OCCASIONS[occasion].label} — чудесно. В колко часа трябва да си там?`, `${OCCASIONS[occasion].label} — lovely. What time do you need to be there?`) : tr("С удоволствие ще планирам. Какво е събитието и в колко часа трябва да си там?", "Happy to plan. What's the event and what time do you need to be there?"),
         mood: "listening",
       };
     }
@@ -317,27 +317,27 @@ export function think(input: string, ctx: BrainContext): BrainResult {
     const cards: AssistantCard[] = [{ type: "schedule", title, occasion: occ, eventAt: at, leaveAt, travelMinutes, activities: acts, bufferMinutes: buffer, startAt }];
     let line: string;
     if (lead < -5) {
-      line = `Обичайната ти рутина отнема ${fmtDuration((at - startAt) / MIN)}, така че е на косъм. Ето по-бързи варианти.`;
+      line = tr(`Обичайната ти рутина отнема ${fmtDuration((at - startAt) / MIN)}, така че е на косъм. Ето по-бързи варианти.`, `Your usual routine takes ${fmtDuration((at - startAt) / MIN)}, so it's tight. Here are faster options.`);
       cards.push({ type: "alternatives", title, occasion: occ, eventAt: at, leaveAt, travelMinutes, options: planOptions(acts, at, travelMinutes, buffer) });
     } else if (lead < 20) {
-      line = `Започни след ${Math.max(0, Math.round(lead))} мин и ще тръгнеш в ${fmtClock(leaveAt)}.`;
+      line = tr(`Започни след ${Math.max(0, Math.round(lead))} мин и ще тръгнеш в ${fmtClock(leaveAt)}.`, `Start in ${Math.max(0, Math.round(lead))} min and you'll leave at ${fmtClock(leaveAt)}.`);
     } else {
-      line = `Започни в ${fmtClock(startAt)}, за да тръгнеш спокойно в ${fmtClock(leaveAt)}.`;
+      line = tr(`Започни в ${fmtClock(startAt)}, за да тръгнеш спокойно в ${fmtClock(leaveAt)}.`, `Start at ${fmtClock(startAt)} to leave calmly at ${fmtClock(leaveAt)}.`);
     }
     const clash = ctx.events?.find((e) => e.at > ctx.now && Math.abs(e.at - at) < 2 * 60 * MIN);
-    if (clash) line += ` Внимание: това е близо до ${clash.title} в ${fmtClock(clash.at)}.`;
+    if (clash) line += tr(` Внимание: това е близо до ${clash.title} в ${fmtClock(clash.at)}.`, ` Heads up: this is close to ${clash.title} at ${fmtClock(clash.at)}.`);
     return { text: line, mood: lead < -5 || clash ? "concern" : "speaking", cards };
   }
 
   /* ---- Small talk ---- */
   if (HELLO.test(t)) {
     const name = ctx.profile?.name ? `, ${ctx.profile.name}` : "";
-    return { text: `Здравей${name}! Кажи ми за какво се приготвяш и кога — аз ще се погрижа за времето.`, mood: "speaking" };
+    return { text: tr(`Здравей${name}! Кажи ми за какво се приготвяш и кога — аз ще се погрижа за времето.`, `Hi${name}! Tell me what you're getting ready for and when — I'll take care of the timing.`), mood: "speaking" };
   }
-  if (THANKS.test(t)) return { text: "Винаги!", mood: "success" };
+  if (THANKS.test(t)) return { text: tr("Винаги!", "Any time!"), mood: "success" };
 
   return {
-    text: "Мога да планирам рутина („вечеря в 20:00“), да променя текущата („още 5 минути за косата“), да преценя колко време отнема нещо или да запомня предпочитанията ти.",
+    text: tr("Мога да планирам рутина („вечеря в 20:00“), да променя текущата („още 5 минути за косата“), да преценя колко време отнема нещо или да запомня предпочитанията ти.", "I can plan a routine (“dinner at 20:00”), change the current one (“5 more minutes for hair”), estimate how long something takes, or remember your preferences."),
     mood: "idle",
     fallback: true,
   };
@@ -355,10 +355,10 @@ export function riskCard(s: ActiveSession, now: number): AssistantCard {
   const p = project(s, now);
   const note =
     p.risk === "calm"
-      ? `${Math.round(p.slackMinutes)} мин резерва, преди да тръгнеш.`
+      ? tr(`${Math.round(p.slackMinutes)} мин резерва, преди да тръгнеш.`, `${Math.round(p.slackMinutes)} min to spare before you leave.`)
       : p.risk === "tight"
-        ? `Само ${Math.max(0, Math.round(p.slackMinutes))} мин резерва.`
-        : `Около ${Math.round(-p.slackMinutes)} мин закъснение с това темпо.`;
+        ? tr(`Само ${Math.max(0, Math.round(p.slackMinutes))} мин резерва.`, `Only ${Math.max(0, Math.round(p.slackMinutes))} min to spare.`)
+        : tr(`Около ${Math.round(-p.slackMinutes)} мин закъснение с това темпо.`, `About ${Math.round(-p.slackMinutes)} min late at this pace.`);
   return { type: "risk", level: p.risk, slackMinutes: p.slackMinutes, finishAt: p.finishAt, leaveAt: s.leaveAt, note };
 }
 

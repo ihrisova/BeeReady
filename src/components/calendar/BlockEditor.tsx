@@ -7,15 +7,17 @@ import { addCalendarItems, removeCalendarItem, updateCalendarItem } from "@/lib/
 import { CAL_KIND, CAL_KINDS, fromMinutes, newItem, tintVars, toMinutes } from "@/lib/calendar";
 import type { CalendarItem, CalendarKind } from "@/lib/types";
 import { KIND_ICON } from "./kindIcons";
+import { tr } from "@/lib/i18n";
 
-const DAYS = [
-  { d: 1, l: "П", n: "Понеделник" },
-  { d: 2, l: "В", n: "Вторник" },
-  { d: 3, l: "С", n: "Сряда" },
-  { d: 4, l: "Ч", n: "Четвъртък" },
-  { d: 5, l: "П", n: "Петък" },
-  { d: 6, l: "С", n: "Събота" },
-  { d: 0, l: "Н", n: "Неделя" },
+/** Monday-first weekdays: a one-letter chip label and the full name, in the active language. */
+const DAYS = () => [
+  { d: 1, l: tr("П", "M"), n: tr("Понеделник", "Monday") },
+  { d: 2, l: tr("В", "T"), n: tr("Вторник", "Tuesday") },
+  { d: 3, l: tr("С", "W"), n: tr("Сряда", "Wednesday") },
+  { d: 4, l: tr("Ч", "T"), n: tr("Четвъртък", "Thursday") },
+  { d: 5, l: tr("П", "F"), n: tr("Петък", "Friday") },
+  { d: 6, l: tr("С", "S"), n: tr("Събота", "Saturday") },
+  { d: 0, l: tr("Н", "S"), n: tr("Неделя", "Sunday") },
 ];
 
 export type EditorTarget = { mode: "new"; date: string; start?: string } | { mode: "edit"; item: CalendarItem };
@@ -67,7 +69,7 @@ export function BlockEditor({ target, onClose }: { target: EditorTarget | null; 
             ref={sheet}
             role="dialog"
             aria-modal="true"
-            aria-label={target.mode === "new" ? "Добави в календара" : "Редактирай блок"}
+            aria-label={target.mode === "new" ? tr("Добави в календара", "Add to calendar") : tr("Редактирай блок", "Edit block")}
             className="surface-3 fixed inset-x-0 bottom-0 z-50 max-h-[92dvh] overflow-y-auto rounded-t-[30px] sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:w-[520px] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[30px]"
             initial={reduce ? { opacity: 0 } : { opacity: 0, y: 40 }}
             animate={{ opacity: 1, y: 0 }}
@@ -103,9 +105,9 @@ function EditorForm({ target, onClose }: { target: EditorTarget; onClose: () => 
 
   const save = () => {
     const t = title.trim();
-    if (!t) return setError("Дай му име.");
-    if (!date) return setError("Избери дата.");
-    if (toMinutes(end) <= toMinutes(start)) return setError("Краят трябва да е след началото.");
+    if (!t) return setError(tr("Дай му име.", "Give it a name."));
+    if (!date) return setError(tr("Избери дата.", "Pick a date."));
+    if (toMinutes(end) <= toMinutes(start)) return setError(tr("Краят трябва да е след началото.", "The end has to be after the start."));
     const data = { title: t, kind, date, start, end, repeat: repeat.length ? repeat : undefined, location: location.trim() || undefined };
     if (target.mode === "edit") updateCalendarItem(target.item.id, data);
     else addCalendarItems([newItem({ ...data, source: "you" })]);
@@ -123,19 +125,19 @@ function EditorForm({ target, onClose }: { target: EditorTarget; onClose: () => 
       }}
     >
       <div className="flex items-center justify-between">
-        <h2 className="display text-[26px]">{target.mode === "new" ? "Добави в календара" : "Редактирай блок"}</h2>
-        <button type="button" onClick={onClose} aria-label="Затвори" className="flex size-10 items-center justify-center rounded-full text-ink-2 hover:bg-ink/5">
+        <h2 className="display text-[26px]">{target.mode === "new" ? tr("Добави в календара", "Add to calendar") : tr("Редактирай блок", "Edit block")}</h2>
+        <button type="button" onClick={onClose} aria-label={tr("Затвори", "Close")} className="flex size-10 items-center justify-center rounded-full text-ink-2 hover:bg-ink/5">
           <X className="size-5" />
         </button>
       </div>
 
       <label className="mt-4 block">
-        <span className="eyebrow">Какво</span>
-        <input ref={titleRef} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="напр. Лекции, Смяна, Фитнес" className={`${field} mt-1.5`} maxLength={60} />
+        <span className="eyebrow">{tr("Какво", "What")}</span>
+        <input ref={titleRef} value={title} onChange={(e) => setTitle(e.target.value)} placeholder={tr("напр. Лекции, Смяна, Фитнес", "e.g. Lectures, Shift, Gym")} className={`${field} mt-1.5`} maxLength={60} />
       </label>
 
       <fieldset className="mt-4">
-        <legend className="eyebrow">Вид</legend>
+        <legend className="eyebrow">{tr("Вид", "Type")}</legend>
         <div className="mt-2 grid grid-cols-4 gap-2 sm:grid-cols-6">
           {CAL_KINDS.map((k) => {
             const Icon = KIND_ICON[k];
@@ -159,23 +161,23 @@ function EditorForm({ target, onClose }: { target: EditorTarget; onClose: () => 
 
       <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3">
         <label className="col-span-2 block sm:col-span-1">
-          <span className="eyebrow">{repeat.length ? "Начало от" : "Дата"}</span>
+          <span className="eyebrow">{repeat.length ? tr("Начало от", "Starting from") : tr("Дата", "Date")}</span>
           <input type="date" value={date} onChange={(e) => setDate(e.target.value)} className={`${field} mt-1.5`} />
         </label>
         <label className="block">
-          <span className="eyebrow">От</span>
+          <span className="eyebrow">{tr("От", "From")}</span>
           <input type="time" value={start} onChange={(e) => setStart(e.target.value)} className={`${field} tabular mt-1.5`} />
         </label>
         <label className="block">
-          <span className="eyebrow">До</span>
+          <span className="eyebrow">{tr("До", "To")}</span>
           <input type="time" value={end} onChange={(e) => setEnd(e.target.value)} className={`${field} tabular mt-1.5`} />
         </label>
       </div>
 
       <fieldset className="mt-4">
-        <legend className="eyebrow">Повтаряй всяка седмица</legend>
+        <legend className="eyebrow">{tr("Повтаряй всяка седмица", "Repeat every week")}</legend>
         <div className="mt-2 grid grid-cols-7 gap-1.5">
-          {DAYS.map(({ d, l, n }) => {
+          {DAYS().map(({ d, l, n }) => {
             const on = repeat.includes(d);
             return (
               <button
@@ -194,8 +196,8 @@ function EditorForm({ target, onClose }: { target: EditorTarget; onClose: () => 
       </fieldset>
 
       <label className="mt-4 block">
-        <span className="eyebrow">Къде (по желание)</span>
-        <input value={location} onChange={(e) => setLocation(e.target.value)} placeholder="напр. зала 204" className={`${field} mt-1.5`} maxLength={60} />
+        <span className="eyebrow">{tr("Къде (по желание)", "Where (optional)")}</span>
+        <input value={location} onChange={(e) => setLocation(e.target.value)} placeholder={tr("напр. зала 204", "e.g. room 204")} className={`${field} mt-1.5`} maxLength={60} />
       </label>
 
       {error && (
@@ -214,15 +216,15 @@ function EditorForm({ target, onClose }: { target: EditorTarget; onClose: () => 
             }}
             className="inline-flex h-12 items-center gap-2 rounded-full px-4 text-[14.5px] font-semibold text-clay-ink hover:bg-clay/15"
           >
-            <Trash2 className="size-4" /> Изтрий
+            <Trash2 className="size-4" /> {tr("Изтрий", "Delete")}
           </button>
         )}
         <span className="flex-1" />
         <button type="button" onClick={onClose} className="h-12 rounded-full px-5 text-[14.5px] font-semibold text-ink-2 hover:bg-ink/5">
-          Отказ
+          {tr("Отказ", "Cancel")}
         </button>
         <button type="submit" className="btn-honey h-12 rounded-full px-6 text-[15px] font-semibold">
-          {target.mode === "new" ? "Добави" : "Запази"}
+          {target.mode === "new" ? tr("Добави", "Add") : tr("Запази", "Save")}
         </button>
       </div>
     </form>

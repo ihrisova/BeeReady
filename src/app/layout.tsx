@@ -3,6 +3,7 @@ import { Comfortaa, Dancing_Script, Geologica, Manrope, Nunito, Rubik } from "ne
 import { PipProvider } from "@/components/assistant/PipProvider";
 import { AdaptiveBackground } from "@/components/shell/AdaptiveBackground";
 import { BugReportProvider } from "@/components/feedback/BugReport";
+import { LanguageRoot } from "@/components/shell/LanguageRoot";
 import "./globals.css";
 
 // Each theme picks its pairing in globals.css (--font-heading / --font-body).
@@ -51,11 +52,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       </head>
       <body className="relative min-h-full">
         <AdaptiveBackground />
-        <PipProvider>
-          <BugReportProvider>
-            <div className="relative z-[2] min-h-dvh">{children}</div>
-          </BugReportProvider>
-        </PipProvider>
+        <LanguageRoot>
+          <PipProvider>
+            <BugReportProvider>
+              <div className="relative z-[2] min-h-dvh">{children}</div>
+            </BugReportProvider>
+          </PipProvider>
+        </LanguageRoot>
       </body>
     </html>
   );

@@ -11,28 +11,29 @@ import { BeeMascot } from "@/components/mascot/BeeMascot";
 import { usePip } from "@/components/assistant/PipProvider";
 import { PipButton } from "@/components/assistant/VoiceControl";
 import { useApp } from "@/lib/store";
+import { tr } from "@/lib/i18n";
 
-const NAV = [
-  { href: "/today", label: "Днес", icon: House },
-  { href: "/calendar", label: "Календар", icon: CalendarDays },
-  { href: "/history", label: "История", icon: History },
-  { href: "/inspiration", label: "Идеи", icon: Sparkles },
-  { href: "/profile", label: "Ти", icon: UserRound },
-] as const;
+const NAV = () => ([
+  { href: "/today", label: tr("Днес", "Today"), icon: House },
+  { href: "/calendar", label: tr("Календар", "Calendar"), icon: CalendarDays },
+  { href: "/history", label: tr("История", "History"), icon: History },
+  { href: "/inspiration", label: tr("Идеи", "Ideas"), icon: Sparkles },
+  { href: "/profile", label: tr("Ти", "You"), icon: UserRound },
+] as const);
 
 /**
  * Mobile: a tab bar with five destinations. Pip floats just above it on the
  * right (Today has its own "Pip is here to help" bar, so the float hides there).
  */
 
-const MOOD_BG: Record<string, string> = { idle: "е наоколо", listening: "слуша", processing: "мисли", speaking: "говори", success: "се радва", concern: "внимава", error: "се обърка", sleeping: "почива" };
+const MOOD_BG = (): Record<string, string> => ({ idle: tr("е наоколо", "is around"), listening: tr("слуша", "is listening"), processing: tr("мисли", "is thinking"), speaking: tr("говори", "is speaking"), success: tr("се радва", "is happy"), concern: tr("внимава", "is watching the time"), error: tr("се обърка", "got confused"), sleeping: tr("почива", "is resting") });
 
 export function FloatingDock() {
   const path = usePathname();
   const { openPanel, toggleListening } = usePip();
   const onToday = path.startsWith("/today");
   return (
-    <nav aria-label="Основна навигация" className="fixed inset-x-0 bottom-0 z-30 flex justify-center px-3 pb-[max(10px,env(safe-area-inset-bottom))] lg:hidden">
+    <nav aria-label={tr("Основна навигация", "Main navigation")} className="fixed inset-x-0 bottom-0 z-30 flex justify-center px-3 pb-[max(10px,env(safe-area-inset-bottom))] lg:hidden">
       {/* Fade content out behind the bar so nothing collides with it */}
       <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[120px] bg-linear-to-t from-paper from-50% to-transparent" />
       {!onToday && (
@@ -40,7 +41,7 @@ export function FloatingDock() {
           <span className="absolute inset-2 rounded-full bg-honey/30 blur-xl" aria-hidden />
           <PipButton
             size={64}
-            label="Отвори Биби и започни да говориш"
+            label={tr("Отвори Биби и започни да говориш", "Open Bibi and start talking")}
             onTap={() => {
               openPanel();
               toggleListening();
@@ -49,7 +50,7 @@ export function FloatingDock() {
         </div>
       )}
       <div className="surface-2 relative flex w-full max-w-[460px] items-center justify-between rounded-[28px] px-1.5 py-1.5">
-        {NAV.map((n) => (
+        {NAV().map((n) => (
           <DockItem key={n.href} {...n} active={path.startsWith(n.href)} />
         ))}
       </div>
@@ -79,8 +80,8 @@ export function SideNav() {
       <Link href="/today" className="mb-12 block">
         <Wordmark />
       </Link>
-      <nav aria-label="Основна навигация" className="flex flex-col gap-1">
-        {NAV.map(({ href, label, icon: Icon }) => {
+      <nav aria-label={tr("Основна навигация", "Main navigation")} className="flex flex-col gap-1">
+        {NAV().map(({ href, label, icon: Icon }) => {
           const active = path.startsWith(href);
           return (
             <Link key={href} href={href} aria-current={active ? "page" : undefined} className="relative flex h-11 items-center gap-3 rounded-full px-4 text-[15px]">
@@ -97,24 +98,24 @@ export function SideNav() {
             <span className="absolute inline-flex size-full animate-ping rounded-full bg-(--btn-ink) opacity-40" />
             <span className="relative inline-flex size-2 rounded-full bg-(--btn-ink)" />
           </span>
-          Обратно към рутината
+          {tr("Обратно към рутината", "Back to the routine")}
         </Link>
       )}
       <div className="mt-auto mb-5 flex flex-col gap-1">
         {user?.role === "admin" && (
           <Link href="/admin" className="flex h-10 items-center gap-3 rounded-full px-4 text-[14px] text-ink-2 hover:bg-ink/[0.04] hover:text-ink">
-            <Shield className="size-[17px]" /> Админ
+            <Shield className="size-[17px]" /> {tr("Админ", "Admin")}
           </Link>
         )}
         <button onClick={openReport} className="flex h-10 items-center gap-3 rounded-full px-4 text-left text-[14px] text-ink-2 hover:bg-ink/[0.04] hover:text-ink">
-          <Bug className="size-[17px]" /> Съобщи за грешка
+          <Bug className="size-[17px]" /> {tr("Съобщи за грешка", "Report a bug")}
         </button>
       </div>
       <div className="flex items-center gap-3">
         <BeeMascot state={mood === "idle" ? "idle" : mood} size={44} amplitude={amplitude} />
         <div className="text-[13px] leading-tight">
-          <p className="font-semibold">{profile?.name ?? "Ти"}</p>
-          <p className="text-ink-3">Биби {MOOD_BG[mood] ?? "е наоколо"}</p>
+          <p className="font-semibold">{profile?.name ?? tr("Ти", "You")}</p>
+          <p className="text-ink-3">{tr("Биби", "Bibi")} {MOOD_BG()[mood] ?? tr("е наоколо", "is around")}</p>
         </div>
       </div>
     </aside>

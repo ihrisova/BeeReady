@@ -1,7 +1,6 @@
-export const MIN = 60_000;
+import { locale, tr } from "./i18n";
 
-/** The app speaks Bulgarian: dates and times are formatted for bg-BG in the browser's own time zone. */
-export const LOCALE = "bg-BG";
+export const MIN = 60_000;
 
 /** The person's IANA time zone as the browser reports it (e.g. "Europe/Sofia"). */
 export function localTimeZone(): string {
@@ -13,7 +12,7 @@ export function localTimeZone(): string {
 }
 
 export function fmtDate(ms: number, opts: Intl.DateTimeFormatOptions): string {
-  return new Date(ms).toLocaleDateString(LOCALE, opts);
+  return new Date(ms).toLocaleDateString(locale(), opts);
 }
 
 export function uid(prefix = "id"): string {
@@ -27,7 +26,7 @@ export function fmtClock(ms: number): string {
 }
 
 /**
- * Clock split into parts. Bulgarian uses the 24-hour clock, so `period` is always empty;
+ * Clock split into parts. Both languages use the 24-hour clock, so `period` is always empty;
  * it is kept so existing layouts that typeset it smaller keep working.
  */
 export function clockParts(ms: number): { time: string; period: string } {
@@ -36,10 +35,12 @@ export function clockParts(ms: number): { time: string; period: string } {
 
 export function fmtDuration(minutes: number): string {
   const m = Math.round(minutes);
-  if (m < 60) return `${m} мин`;
+  const mn = tr("мин", "min");
+  const hr = tr("ч", "h");
+  if (m < 60) return `${m} ${mn}`;
   const h = Math.floor(m / 60);
   const r = m % 60;
-  return r ? `${h} ч ${r} мин` : `${h} ч`;
+  return r ? `${h} ${hr} ${r} ${mn}` : `${h} ${hr}`;
 }
 
 /** Countdown parts for a span in ms; negative spans are shown as overtime. */
@@ -74,10 +75,10 @@ export function isSameDay(a: number, b: number): boolean {
 }
 
 export function relativeDay(ms: number, now: number): string {
-  if (isSameDay(ms, now)) return "Днес";
-  if (isSameDay(ms, now + 86_400_000)) return "Утре";
-  if (isSameDay(ms, now - 86_400_000)) return "Вчера";
-  return new Date(ms).toLocaleDateString(LOCALE, { weekday: "long" });
+  if (isSameDay(ms, now)) return tr("Днес", "Today");
+  if (isSameDay(ms, now + 86_400_000)) return tr("Утре", "Tomorrow");
+  if (isSameDay(ms, now - 86_400_000)) return tr("Вчера", "Yesterday");
+  return new Date(ms).toLocaleDateString(locale(), { weekday: "long" });
 }
 
 /** Next occurrence of hh:mm from `now` (today if still ahead, else tomorrow). */

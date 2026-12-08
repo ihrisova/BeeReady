@@ -7,6 +7,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { CLOUD_PATH, Wordmark } from "@/components/brand/Wordmark";
 import { BeeMascot } from "@/components/mascot/BeeMascot";
 import type { MascotState } from "@/lib/types";
+import { tr } from "@/lib/i18n";
 
 /** Split auth layout: Pip on the logo cloud, the form on a clean card. */
 export function AuthShell({ title, subtitle, mood, children, footer }: { title: ReactNode; subtitle: string; mood: MascotState; children: ReactNode; footer: ReactNode }) {
@@ -14,7 +15,7 @@ export function AuthShell({ title, subtitle, mood, children, footer }: { title: 
   return (
     <div className="mx-auto grid min-h-dvh max-w-[1180px] items-center gap-8 px-5 py-8 lg:grid-cols-[1.05fr_1fr] lg:gap-14 lg:px-10">
       <section className="relative flex flex-col items-start lg:min-h-[560px] lg:justify-between">
-        <Link href="/" aria-label="BeeReady начало">
+        <Link href="/" aria-label={tr("BeeReady начало", "BeeReady home")}>
           <Wordmark />
         </Link>
         <div className="mt-8 flex items-center gap-5 lg:mt-0 lg:block">
@@ -35,7 +36,7 @@ export function AuthShell({ title, subtitle, mood, children, footer }: { title: 
             <p className="mt-3 max-w-[26rem] text-[16px] text-ink-2">{subtitle}</p>
           </div>
         </div>
-        <p className="mt-6 hidden text-[13px] text-ink-3 lg:block">Биби планира назад от момента, в който трябва да тръгнеш, а ти просто се приготвяш.</p>
+        <p className="mt-6 hidden text-[13px] text-ink-3 lg:block">{tr("Биби планира назад от момента, в който трябва да тръгнеш, а ти просто се приготвяш.", "Bibi plans backwards from when you need to leave, and you just get ready.")}</p>
       </section>
       <motion.section
         initial={reduce ? false : { opacity: 0, y: 14 }}
@@ -92,7 +93,7 @@ export function Field({
           className="h-12 min-w-0 flex-1 rounded-2xl bg-transparent px-4 text-[16px] text-ink placeholder:text-ink-4 focus:outline-none"
         />
         {isPassword && (
-          <button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? "Скрий паролата" : "Покажи паролата"} className="mr-2 flex size-9 items-center justify-center rounded-full text-ink-3 hover:bg-paper-2 hover:text-ink">
+          <button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? tr("Скрий паролата", "Hide password") : tr("Покажи паролата", "Show password")} className="mr-2 flex size-9 items-center justify-center rounded-full text-ink-3 hover:bg-paper-2 hover:text-ink">
             {show ? <EyeOff className="size-4.5" /> : <Eye className="size-4.5" />}
           </button>
         )}

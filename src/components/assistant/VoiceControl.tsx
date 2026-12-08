@@ -4,6 +4,7 @@ import { useRef } from "react";
 import { motion, useTransform, type MotionValue } from "motion/react";
 import { BeeMascot } from "@/components/mascot/BeeMascot";
 import { usePip } from "./PipProvider";
+import { tr } from "@/lib/i18n";
 
 const HOLD_MS = 280;
 
@@ -16,7 +17,7 @@ export function PipButton({
   onTap,
   className = "",
   showHint = false,
-  label = "Говори с Биби — натисни или задръж",
+  label = tr("Говори с Биби — натисни или задръж", "Talk to Bibi — tap or hold"),
 }: {
   label?: string;
   size?: number;
@@ -58,7 +59,7 @@ export function PipButton({
     <div className={`relative inline-flex flex-col items-center ${className}`}>
       <motion.button
         type="button"
-        aria-label={listening ? "Спри слушането" : label}
+        aria-label={listening ? tr("Спри слушането", "Stop listening") : label}
         aria-pressed={listening}
         onPointerDown={down}
         onPointerUp={up}
@@ -80,7 +81,7 @@ export function PipButton({
       </motion.button>
       {showHint && (
         <span className="eyebrow mt-1 text-center">
-          {listening ? "Слушам… пусни или натисни, за да изпратиш" : mood === "processing" ? "Мисли" : mood === "speaking" ? "Говори" : "Натисни или задръж, за да говориш"}
+          {listening ? tr("Слушам… пусни или натисни, за да изпратиш", "Listening… release or tap to send") : mood === "processing" ? tr("Мисли", "Thinking") : mood === "speaking" ? tr("Говори", "Speaking") : tr("Натисни или задръж, за да говориш", "Tap or hold to talk")}
         </span>
       )}
     </div>

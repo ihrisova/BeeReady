@@ -4,6 +4,7 @@ import { AuthGuard } from '../auth/auth.guard';
 import type { Request, Response } from 'express';
 import { ElevenLabsService } from '../ai/elevenlabs.service';
 import { RateLimiter } from '../common/rate-limiter';
+import { langOf, tl } from '../common/lang';
 
 class TtsDto {
   @IsString()
@@ -28,9 +29,9 @@ export class TtsController {
   async speak(@Body() dto: TtsDto, @Req() req: Request, @Res() res: Response) {
     if (!this.eleven.isConfigured()) return res.status(204).end();
     if (!this.limiter.take(req.ip ?? 'unknown')) {
-      return res.status(429).json({ statusCode: 429, message: 'Твърде много заявки за реч' });
+      return res.status(429).json({ statusCode: 429, message: tl(langOf(req), 'Твърде много заявки за реч', 'Too many speech requests') });
     }
-    await this.eleven.streamSpeech(res, { text: dto.text, voiceId: dto.voiceId });
+    await this.eleven.streamSpeech(res, { text: dto.text, voiceId: dto.voiceId, lang: langOf(req) });
   }
 }
 

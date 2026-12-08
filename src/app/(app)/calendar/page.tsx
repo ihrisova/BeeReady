@@ -13,9 +13,10 @@ import { addCalendarItems, beginEvent, removeSampleCalendar, toggleCalendarDone 
 import { addDays, blocksOn, dateKey, fmtHM, keyToMs, sampleWeek, tintVars, weekStart, type DayBlock } from "@/lib/calendar";
 import { useApp, useNow } from "@/lib/store";
 import { fmtDuration, MIN } from "@/lib/time";
+import { locale, tr } from "@/lib/i18n";
 
 type View = "day" | "week" | "month";
-const VIEW_LABEL: Record<View, string> = { day: "Ден", week: "Седмица", month: "Месец" };
+const VIEW_LABEL = (): Record<View, string> => ({ day: tr("Ден", "Day"), week: tr("Седмица", "Week"), month: tr("Месец", "Month") });
 
 export default function CalendarPage() {
   const { profile, calendar, events, routines } = useApp();
@@ -43,10 +44,10 @@ export default function CalendarPage() {
 
   const heading =
     view === "month"
-      ? new Date(keyToMs(key)).toLocaleDateString("bg-BG", { month: "long", year: "numeric" })
+      ? new Date(keyToMs(key)).toLocaleDateString(locale(), { month: "long", year: "numeric" })
       : view === "week"
         ? weekLabel(key)
-        : new Date(keyToMs(key)).toLocaleDateString("bg-BG", { weekday: "long", month: "long", day: "numeric" });
+        : new Date(keyToMs(key)).toLocaleDateString(locale(), { weekday: "long", month: "long", day: "numeric" });
 
   const startEvent = (id: string) => {
     beginEvent(id);
@@ -63,43 +64,43 @@ export default function CalendarPage() {
           <CalendarHeart className="size-8" strokeWidth={1.6} />
         </span>
         <div className="min-w-0 flex-1">
-          <h1 className="display truncate text-[32px] leading-tight sm:text-[44px]">Календар</h1>
+          <h1 className="display truncate text-[32px] leading-tight sm:text-[44px]">{tr("Календар", "Calendar")}</h1>
           <p className="mt-1.5 text-[16px] text-ink-2">{heading}</p>
         </div>
         <button
           onClick={() => setCursor(null)}
           disabled={key === today && view === "day"}
-          aria-label="Към днес"
+          aria-label={tr("Към днес", "Go to today")}
           className="card-soft inline-flex h-11 shrink-0 items-center gap-2 px-3.5 text-[15px] font-medium text-ink shadow-1 transition disabled:opacity-70 sm:px-4 [--r:999px]"
         >
-          <CalendarCheck2 className="size-4.5 text-amber-ink" /> <span className="hidden min-[400px]:inline">Днес</span>
+          <CalendarCheck2 className="size-4.5 text-amber-ink" /> <span className="hidden min-[400px]:inline">{tr("Днес", "Today")}</span>
         </button>
       </header>
 
       {/* View switch */}
-      <div role="tablist" aria-label="Изглед на календара" className="relative z-[1] mx-auto mt-6 flex max-w-[420px] rounded-full bg-card p-1 shadow-1 ring-1 ring-line-strong">
+      <div role="tablist" aria-label={tr("Изглед на календара", "Calendar view")} className="relative z-[1] mx-auto mt-6 flex max-w-[420px] rounded-full bg-card p-1 shadow-1 ring-1 ring-line-strong">
         {(["day", "week", "month"] as View[]).map((v) => (
           <button key={v} role="tab" aria-selected={view === v} onClick={() => setView(v)} className="relative h-10 flex-1 rounded-full text-[15px] font-semibold capitalize">
             {view === v && <motion.span layoutId="cal-view" className="absolute inset-0 rounded-full bg-(--btn-bg) shadow-1" transition={{ type: "spring", stiffness: 420, damping: 34 }} />}
-            <span className={`relative ${view === v ? "text-(--btn-ink)" : "text-ink-2"}`}>{VIEW_LABEL[v]}</span>
+            <span className={`relative ${view === v ? "text-(--btn-ink)" : "text-ink-2"}`}>{VIEW_LABEL()[v]}</span>
           </button>
         ))}
       </div>
 
       {/* Toolbar */}
       <div className="relative z-[1] mt-5 flex items-center gap-2">
-        <button onClick={() => step(-1)} aria-label={view === "day" ? "Предишен ден" : view === "week" ? "Предишна седмица" : "Предишен месец"} className="flex size-10 items-center justify-center rounded-full text-ink-2 ring-1 ring-inset ring-line-strong hover:bg-ink/[0.04]">
+        <button onClick={() => step(-1)} aria-label={view === "day" ? tr("Предишен ден", "Previous day") : view === "week" ? tr("Предишна седмица", "Previous week") : tr("Предишен месец", "Previous month")} className="flex size-10 items-center justify-center rounded-full text-ink-2 ring-1 ring-inset ring-line-strong hover:bg-ink/[0.04]">
           <ChevronLeft className="size-5" />
         </button>
-        <button onClick={() => step(1)} aria-label={view === "day" ? "Следващ ден" : view === "week" ? "Следваща седмица" : "Следващ месец"} className="flex size-10 items-center justify-center rounded-full text-ink-2 ring-1 ring-inset ring-line-strong hover:bg-ink/[0.04]">
+        <button onClick={() => step(1)} aria-label={view === "day" ? tr("Следващ ден", "Next day") : view === "week" ? tr("Следваща седмица", "Next week") : tr("Следващ месец", "Next month")} className="flex size-10 items-center justify-center rounded-full text-ink-2 ring-1 ring-inset ring-line-strong hover:bg-ink/[0.04]">
           <ChevronRight className="size-5" />
         </button>
         <span className="flex-1" />
-        <PhotoButton request={{ purpose: "schedule" }} className="inline-flex h-10 items-center gap-2 rounded-full px-4 text-[14px] font-semibold text-ink ring-1 ring-inset ring-line-strong transition hover:bg-ink/[0.04]" label="Добави график от снимка">
-          <Camera className="size-4" /> <span className="hidden sm:inline">От снимка</span>
+        <PhotoButton request={{ purpose: "schedule" }} className="inline-flex h-10 items-center gap-2 rounded-full px-4 text-[14px] font-semibold text-ink ring-1 ring-inset ring-line-strong transition hover:bg-ink/[0.04]" label={tr("Добави график от снимка", "Add a schedule from a photo")}>
+          <Camera className="size-4" /> <span className="hidden sm:inline">{tr("От снимка", "From photo")}</span>
         </PhotoButton>
         <button onClick={() => setEditing({ mode: "new", date: key })} className="btn-honey inline-flex h-10 items-center gap-1.5 rounded-full px-4 text-[14px] font-semibold">
-          <Plus className="size-4" /> Добави
+          <Plus className="size-4" /> {tr("Добави", "Add")}
         </button>
       </div>
 
@@ -155,9 +156,9 @@ export default function CalendarPage() {
 
       {hasSample && (
         <p className="relative z-[1] mt-8 pr-16 text-center text-[13.5px] text-ink-3 lg:pr-0">
-          Показва се примерна седмица.{" "}
+          {tr("Показва се примерна седмица.", "Showing a sample week.")}{" "}
           <button onClick={removeSampleCalendar} className="font-semibold text-ink underline decoration-honey decoration-2 underline-offset-4">
-            Изчисти примерните блокове
+            {tr("Изчисти примерните блокове", "Clear the sample blocks")}
           </button>
         </p>
       )}
@@ -170,7 +171,7 @@ export default function CalendarPage() {
 function weekLabel(key: string) {
   const s = weekStart(key);
   const e = addDays(s, 6);
-  const month = (k: string) => new Date(keyToMs(k)).toLocaleDateString("bg-BG", { month: "long" });
+  const month = (k: string) => new Date(keyToMs(k)).toLocaleDateString(locale(), { month: "long" });
   const day = (k: string) => Number(k.slice(8));
   // "7 – 13 декември", or "29 декември – 4 януари" across months.
   return s.slice(0, 7) === e.slice(0, 7) ? `${day(s)} – ${day(e)} ${month(e)}` : `${day(s)} ${month(s)} – ${day(e)} ${month(e)}`;
@@ -197,10 +198,10 @@ function DayView({
     return (
       <div className="card-soft flex flex-col items-center p-8 text-center [--r:28px]">
         <BeeMascot state="sleeping" size={84} />
-        <p className="display mt-2 text-[22px]">Нищо не е планирано</p>
-        <p className="mt-1 text-[14.5px] text-ink-2">Свободен ден. Добави нещо или помоли Биби да го планира.</p>
+        <p className="display mt-2 text-[22px]">{tr("Нищо не е планирано", "Nothing planned")}</p>
+        <p className="mt-1 text-[14.5px] text-ink-2">{tr("Свободен ден. Добави нещо или помоли Биби да го планира.", "A free day. Add something or ask Bibi to plan it.")}</p>
         <button onClick={onAdd} className="btn-honey mt-4 inline-flex h-11 items-center gap-2 rounded-full px-5 text-[14.5px] font-semibold">
-          <Plus className="size-4" /> Добави блок
+          <Plus className="size-4" /> {tr("Добави блок", "Add block")}
         </button>
       </div>
     );
@@ -250,13 +251,13 @@ function BlockCard({
   const Icon = KIND_ICON[kind];
   const mins = Math.round((block.end - block.start) / MIN);
   const dur = fmtDuration(mins);
-  const title = block.type === "item" ? block.item.title : block.type === "prep" ? `Подготовка за ${block.event.title.replace(/^(get ready for|подготовка за) /i, "")}` : block.event.title;
+  const title = block.type === "item" ? block.item.title : block.type === "prep" ? tr(`Подготовка за ${block.event.title.replace(/^(get ready for|подготовка за) /i, "")}`, `Get ready for ${block.event.title.replace(/^(get ready for|подготовка за) /i, "")}`) : block.event.title;
   const sub =
     block.type === "item"
       ? [block.item.location, `${fmtHM(block.start)}–${fmtHM(block.end)}`, dur].filter(Boolean).join(" · ")
       : block.type === "prep"
         ? `${block.steps.join(" · ")} · ${dur}`
-        : "Фиксирано събитие";
+        : tr("Фиксирано събитие", "Fixed event");
   const style = tintVars(block.type === "prep" ? "prep" : kind) as CSSProperties;
 
   const body = (
@@ -274,7 +275,7 @@ function BlockCard({
   return (
     <div style={style} className={`tint-card flex min-w-0 flex-1 items-center gap-3 py-2.5 pl-3 pr-2.5 transition ${past ? "opacity-60" : ""} ${current ? "shadow-2" : "shadow-1"}`}>
       {block.type === "item" ? (
-        <button onClick={() => onEdit(block.item)} className="flex min-w-0 flex-1 items-center gap-3" aria-label={`Редактирай ${title}`}>
+        <button onClick={() => onEdit(block.item)} className="flex min-w-0 flex-1 items-center gap-3" aria-label={tr(`Редактирай ${title}`, `Edit ${title}`)}>
           {body}
         </button>
       ) : (
@@ -284,14 +285,14 @@ function BlockCard({
         <button
           onClick={() => toggleCalendarDone(block.item.id, dayKey)}
           aria-pressed={block.done}
-          aria-label={block.done ? `Отбележи ${title} като несвършено` : `Отбележи ${title} като свършено`}
+          aria-label={block.done ? tr(`Отбележи ${title} като несвършено`, `Mark ${title} as not done`) : tr(`Отбележи ${title} като свършено`, `Mark ${title} as done`)}
           className={`relative z-[1] flex size-9 shrink-0 items-center justify-center rounded-full transition sm:size-10 ${block.done ? "bg-(--t-ink) text-card" : "text-(--t-ink) ring-1 ring-inset ring-(--t-ink)/40 hover:bg-card/60"}`}
         >
           <Check className="size-5" strokeWidth={2.4} />
         </button>
       )}
       {block.type === "prep" && block.end > now && (
-        <button onClick={() => onStart(block.event.id)} aria-label={`Започни подготовката за ${block.event.title}`} className="btn-honey relative z-[1] flex size-10 shrink-0 items-center justify-center rounded-full">
+        <button onClick={() => onStart(block.event.id)} aria-label={tr(`Започни подготовката за ${block.event.title}`, `Start getting ready for ${block.event.title}`)} className="btn-honey relative z-[1] flex size-10 shrink-0 items-center justify-center rounded-full">
           <Play className="ml-0.5 size-4.5 fill-current" />
         </button>
       )}
@@ -374,8 +375,8 @@ function WeekView({
               const d = new Date(keyToMs(k));
               const isToday = k === today;
               return (
-                <button key={k} onClick={() => onPick(k)} aria-label={`Отвори ${d.toLocaleDateString("bg-BG", { weekday: "long", day: "numeric", month: "long" })}`} className="flex flex-col items-center gap-0.5 py-3 hover:bg-ink/[0.02]">
-                  <span className="text-[11.5px] font-semibold uppercase tracking-wider text-ink-3">{d.toLocaleDateString("bg-BG", { weekday: "short" })}</span>
+                <button key={k} onClick={() => onPick(k)} aria-label={tr(`Отвори ${d.toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" })}`, `Open ${d.toLocaleDateString(locale(), { weekday: "long", day: "numeric", month: "long" })}`)} className="flex flex-col items-center gap-0.5 py-3 hover:bg-ink/[0.02]">
+                  <span className="text-[11.5px] font-semibold uppercase tracking-wider text-ink-3">{d.toLocaleDateString(locale(), { weekday: "short" })}</span>
                   <span className={`tabular flex size-8 items-center justify-center rounded-full text-[15px] font-bold ${isToday ? "bg-(--btn-bg) text-(--btn-ink)" : "text-ink"}`}>{d.getDate()}</span>
                 </button>
               );
@@ -399,7 +400,7 @@ function WeekView({
                   const mins = (b.end - b.start) / MIN;
                   const h = Math.max(22, (mins / 60) * HOUR_PX - 3);
                   const kind = b.type === "item" ? b.item.kind : "routine";
-                  const label = b.type === "item" ? b.item.title : `Подготовка: ${b.event.title}`;
+                  const label = b.type === "item" ? b.item.title : tr(`Подготовка: ${b.event.title}`, `Getting ready: ${b.event.title}`);
                   const tall = h >= 40;
                   const width = `calc((100% - 6px) / ${cols})`;
                   return (
@@ -407,7 +408,7 @@ function WeekView({
                       key={b.id}
                       onClick={() => (b.type === "item" ? onEdit(b.item) : onPick(k))}
                       title={`${label} · ${fmtHM(b.start)}–${fmtHM(b.end)}`}
-                      aria-label={`${label}, ${fmtHM(b.start)} до ${fmtHM(b.end)}${b.type === "item" ? ". Редактирай" : ""}`}
+                      aria-label={tr(`${label}, ${fmtHM(b.start)} до ${fmtHM(b.end)}${b.type === "item" ? ". Редактирай" : ""}`, `${label}, ${fmtHM(b.start)} to ${fmtHM(b.end)}${b.type === "item" ? ". Edit" : ""}`)}
                       style={{ top, height: h, left: `calc(3px + ${width} * ${col})`, width: `calc(${width} - 2px)`, ...(tintVars(b.type === "prep" ? "prep" : kind) as CSSProperties) }}
                       className={`absolute overflow-hidden rounded-[10px] border border-(--t-ink)/20 bg-(--t) px-1.5 text-left transition hover:z-[3] hover:shadow-2 focus-visible:z-[3] ${tall ? "py-1" : "flex items-center gap-1 py-0"} ${b.type === "item" && b.done ? "opacity-55" : ""}`}
                     >
@@ -450,7 +451,7 @@ function MonthView({ monthKey, today, getBlocks, onPick }: { monthKey: string; t
   const month = d.getMonth();
   const cells = Array.from({ length: 42 }, (_, i) => addDays(gridStart, i));
   const rows = new Date(keyToMs(cells[35])).getMonth() === month ? 6 : 5;
-  const names = Array.from({ length: 7 }, (_, i) => new Date(keyToMs(addDays(gridStart, i))).toLocaleDateString("bg-BG", { weekday: "narrow" }));
+  const names = Array.from({ length: 7 }, (_, i) => new Date(keyToMs(addDays(gridStart, i))).toLocaleDateString(locale(), { weekday: "narrow" }));
 
   return (
     <div className="card-soft p-3 sm:p-5 [--r:26px]">
@@ -470,7 +471,7 @@ function MonthView({ monthKey, today, getBlocks, onPick }: { monthKey: string; t
             <button
               key={k}
               onClick={() => onPick(k)}
-              aria-label={`${new Date(keyToMs(k)).toLocaleDateString("bg-BG", { weekday: "long", month: "long", day: "numeric" })}, ${blocks.length} планирани`}
+              aria-label={tr(`${new Date(keyToMs(k)).toLocaleDateString(locale(), { weekday: "long", month: "long", day: "numeric" })}, ${blocks.length} планирани`, `${new Date(keyToMs(k)).toLocaleDateString(locale(), { weekday: "long", month: "long", day: "numeric" })}, ${blocks.length} planned`)}
               className={`flex aspect-square flex-col items-center justify-start gap-1 rounded-2xl pt-1.5 transition hover:bg-honey-soft/40 sm:aspect-[1.1] ${inMonth ? "" : "opacity-40"}`}
             >
               <span className={`tabular flex size-7 items-center justify-center rounded-full text-[14px] font-semibold ${isToday ? "bg-(--btn-bg) text-(--btn-ink)" : "text-ink"}`}>{Number(k.slice(8))}</span>
@@ -494,19 +495,19 @@ function EmptyCalendar({ today }: { today: string }) {
   return (
     <div className="card-soft relative z-[1] mt-6 flex flex-col items-center p-7 text-center sm:p-10 [--r:30px]">
       <BeeMascot state="success" size={100} />
-      <h2 className="display mt-2 text-[26px] leading-tight">Да попълним седмицата ти</h2>
+      <h2 className="display mt-2 text-[26px] leading-tight">{tr("Да попълним седмицата ти", "Let's fill in your week")}</h2>
       <p className="mt-2 max-w-[420px] text-[15px] text-ink-2">
-        Снимай разписанието си, графика за работа или смените с камерата в приложението и Биби ще го прочете и ще добави блоковете вместо теб. Или ги добави един по един.
+        {tr("Снимай разписанието си, графика за работа или смените с камерата в приложението и Биби ще го прочете и ще добави блоковете вместо теб. Или ги добави един по един.", "Photograph your timetable, work schedule or shifts with the in-app camera and Bibi will read it and add the blocks for you. Or add them one by one.")}
       </p>
       <div className="mt-5 flex flex-wrap justify-center gap-2">
-        <PhotoButton request={{ purpose: "schedule" }} className="btn-honey inline-flex h-12 items-center gap-2 rounded-full px-5 text-[15px] font-semibold" label="Качи снимка на график за Биби">
-          <Camera className="size-4.5" /> Снимай графика
+        <PhotoButton request={{ purpose: "schedule" }} className="btn-honey inline-flex h-12 items-center gap-2 rounded-full px-5 text-[15px] font-semibold" label={tr("Качи снимка на график за Биби", "Upload a schedule photo for Bibi")}>
+          <Camera className="size-4.5" /> {tr("Снимай графика", "Photograph the schedule")}
         </PhotoButton>
         <button
           onClick={() => addCalendarItems(sampleWeek(today))}
           className="inline-flex h-12 items-center gap-2 rounded-full px-5 text-[15px] font-semibold text-ink ring-1 ring-inset ring-line-strong transition hover:bg-ink/[0.04]"
         >
-          <Sparkles className="size-4.5" /> Виж примерна седмица
+          <Sparkles className="size-4.5" /> {tr("Виж примерна седмица", "See a sample week")}
         </button>
       </div>
     </div>

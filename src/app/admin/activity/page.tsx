@@ -1,68 +1,71 @@
 "use client";
 
-import Link from "next/link";
 import { useState } from "react";
-import { ago, withQuery, Card, ErrorNote, EVENT_LABEL, PageHeader, Select, useAdminData, type AdminEvent } from "@/components/admin/ui";
+import { DayChart } from "@/components/admin/Charts";
+import { Card, ErrorNote, PageHeader, Select, Stat, useAdminData } from "@/components/admin/ui";
+import { tr } from "@/lib/i18n";
+import { PrivacyNote } from "@/components/admin/PrivacyNote";
 
-type TypeFilter = "" | keyof typeof EVENT_LABEL;
-
-function metaLine(e: AdminEvent): string {
-  const m = e.meta ?? {};
-  if (e.type === "routine_started" || e.type === "routine_finished") return [m.occasion, m.steps ? `${m.steps} steps` : null].filter(Boolean).join(" · ");
-  if (e.type === "pip_chat" && typeof m.messages === "number") return `${m.messages} messages`;
-  return "";
+interface Usage {
+  days: { date: string; started: number; finished: number }[];
+  totals: { started: number; finished: number };
 }
 
-export default function ActivityPage() {
-  const [type, setType] = useState<TypeFilter>("");
-  const [limit, setLimit] = useState(50);
-  const { data, error, reload, loading } = useAdminData<AdminEvent[]>(withQuery("/admin/activity", { limit, type }));
+type Range = "7" | "30" | "90";
+
+/**
+ * Usage: anonymous daily totals only. There is deliberately no per-person feed:
+ * the server stores events without the person and with no details.
+ */
+export default function UsagePage() {
+  const [range, setRange] = useState<Range>("30");
+  const { data, error, reload } = useAdminData<Usage>(`/admin/usage?days=${range}`);
+  const rate = data?.totals.started ? Math.round((data.totals.finished / data.totals.started) * 100) : null;
   return (
     <div>
       <PageHeader
-        title="Активност"
-        subtitle="Всичко, което хората са направили, най-новото първо. Разговорите с Биби се записват без съдържание."
+        title={tr("Употреба", "Usage")}
+        subtitle={tr("Само анонимни общи бройки. Не следим кой какво прави.", "Anonymous totals only. We don't track who does what.")}
         actions={
-          <Select<TypeFilter>
-            label="Покажи"
-            value={type}
-            onChange={setType}
-            options={[["", "Всичко"], ...(Object.entries(EVENT_LABEL) as [TypeFilter, string][])]}
+          <Select<Range>
+            label={tr("Период", "Period")}
+            value={range}
+            onChange={setRange}
+            options={[
+              ["7", tr("7 дни", "7 days")],
+              ["30", tr("30 дни", "30 days")],
+              ["90", tr("90 дни", "90 days")],
+            ]}
           />
         }
       />
       {error && <ErrorNote message={error} onRetry={reload} />}
-      <Card className="p-0">
-        <ol className="divide-y divide-line">
-          {data?.map((e) => (
-            <li key={e.id} className="flex items-center gap-3 px-5 py-3 text-[14px]">
-              <span className="size-2 shrink-0 rounded-full bg-honey" aria-hidden />
-              <span className="min-w-0 flex-1">
-                {e.user ? (
-                  <Link href={`/admin/users?open=${e.user.id}`} className="font-semibold hover:underline">
-                    {e.user.name}
-                  </Link>
-                ) : (
-                  <span className="font-semibold text-ink-3">Изтрит потребител</span>
-                )}{" "}
-                <span className="text-ink-2">{(EVENT_LABEL[e.type] ?? e.type).toLowerCase()}</span>
-                {metaLine(e) && <span className="text-[12.5px] text-ink-3"> · {metaLine(e)}</span>}
-              </span>
-              <time className="shrink-0 text-[12.5px] text-ink-3" dateTime={e.createdAt} title={new Date(e.createdAt).toLocaleString("bg-BG")}>
-                {ago(e.createdAt)}
-              </time>
-            </li>
-          ))}
-          {data?.length === 0 && <li className="px-5 py-8 text-center text-ink-3">Още няма активност.</li>}
-        </ol>
-      </Card>
-      {data && data.length >= limit && limit < 500 && (
-        <div className="mt-4 flex justify-center">
-          <button disabled={loading} onClick={() => setLimit((l) => l + 100)} className="h-10 rounded-full border border-line-strong bg-card px-5 text-[14px] font-semibold">
-            Зареди още
-          </button>
-        </div>
+      {data && (
+        <>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+            <Stat label={tr("Започнати рутини", "Routines started")} value={data.totals.started} />
+            <Stat label={tr("Завършени рутини", "Routines finished")} value={data.totals.finished} />
+            <Stat label={tr("Довършени", "Completion")} value={rate !== null ? `${rate}%` : "—"} />
+          </div>
+          <div className="mt-3 grid gap-3 xl:grid-cols-2">
+            <Card>
+              <h2 className="font-semibold">{tr("Започнати на ден", "Started per day")}</h2>
+              <div className="mt-3">
+                <DayChart data={data.days.map((d) => ({ date: d.date, count: d.started }))} kind="bar" unit={[tr("рутина", "routine"), tr("рутини", "routines")]} label={tr("Започнати рутини на ден", "Routines started per day")} />
+              </div>
+            </Card>
+            <Card>
+              <h2 className="font-semibold">{tr("Завършени на ден", "Finished per day")}</h2>
+              <div className="mt-3">
+                <DayChart data={data.days.map((d) => ({ date: d.date, count: d.finished }))} kind="line" unit={[tr("рутина", "routine"), tr("рутини", "routines")]} label={tr("Завършени рутини на ден", "Routines finished per day")} />
+              </div>
+            </Card>
+          </div>
+        </>
       )}
+      <div className="mt-3">
+        <PrivacyNote />
+      </div>
     </div>
   );
 }

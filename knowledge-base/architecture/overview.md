@@ -31,9 +31,9 @@ Layouts must always render `{children}`. If a layout returns early (for example 
 - [src/lib/api.ts](../../src/lib/api.ts) is a same-origin fetch wrapper. It throws `ApiError(status)`, with status 0 when the network fails.
 - [src/lib/auth.ts](../../src/lib/auth.ts) is an external store with `status`: `loading | authed | anon | offline`. The session is an httpOnly JWT cookie (`br_session`) set by the backend. **offline** means status 0 or a 5xx from the proxy. The app then keeps working from localStorage and shows [OfflineBanner](../../src/components/shell/OfflineBanner.tsx).
 - **Sync:** after sign-in, `GET /api/me/state` replaces the local store. If the server has no state and this device's local profile has no owner (`localStorage["beeready:owner"]`), the local profile is adopted and uploaded. Every store change is debounced (1.2s) into `PUT /api/me/state`. Signing out flushes, clears local state and drops the owner, so a second account never sees the first one's data.
-- `track()` sends `routine_started` / `routine_finished` events for the admin dashboard. The backend logs signups, logins, bug reports and Pip chats itself.
+- `track()` sends only `routine_started` / `routine_finished` (type, no details) and is skipped when Profile → Settings → "Anonymous usage stats" (`settings.shareUsage`) is off. See [privacy](#privacy-of-usage-data-2026-12-08).
 - Chat history: `chat` is the open conversation; `chatHistory` holds up to 30 archived threads (text and cards, no photos). "New chat" archives the current one; opening a thread swaps it back. Photo thumbnails stay on the device and are not synced.
-- `migrate()` in store.ts swaps English labels saved before the Bulgarian switch (activity, routine, sample titles) on load and on server sync.
+- `localize(state, lang)` in store.ts rewrites default labels saved as text (activity labels, routines named after an occasion, sample titles) into the active language, on load, on server sync and when the language changes (`setLanguage()` in actions.ts). Text the person typed is left alone. See [languages](#languages-bulgarian-and-english-2026-12-08).
 - [src/lib/store.ts](../../src/lib/store.ts): the client store (`useSyncExternalStore`) persisted to `localStorage["beeready:v1"]` as a local cache. `replaceState()` and `subscribeState()` serve the sync. `useNow()` is the shared 1-second clock and returns 0 on the server.
 
 ## Scheduling engine ([src/lib/scheduler.ts](../../src/lib/scheduler.ts))
@@ -53,7 +53,7 @@ Layouts must always render `{children}`. If a layout returns early (for example 
 
 - Deterministic on-device intent engine: `think(text, ctx) → { text, cards, mood, session?, fallback? }`. Plans, live commands, estimates, memories and inspiration stay on-device because they change the schedule.
 - When no intent matches (`fallback: true`), [PipProvider](../../src/components/assistant/PipProvider.tsx) calls `POST /api/pip/chat`. That goes through OpenRouter on the backend with a short persona and context (name, tone, live routine, memories). With no `OPENROUTER_API_KEY` the backend returns 503, the client stops asking for the session, and the built-in help text is shown.
-- The LLM context sent by the client includes the person's local date/time/time zone and today's remaining calendar blocks, so Bibi never guesses the time from the server or model. The server prompt makes Bibi always answer in Bulgarian.
+- The LLM context sent by the client includes the person's local date/time/time zone and today's remaining calendar blocks, so Bibi never guesses the time from the server or model. The server prompts make Bibi answer in the app language (from the `X-Lang` header).
 - The brain understands Bulgarian (and English). JavaScript `` ignores Cyrillic, so it matches with Unicode lookarounds (`word()` / `stem()` helpers).
 - Results are **structured cards** (`AssistantCard` in types.ts), rendered by [Cards.tsx](../../src/components/assistant/Cards.tsx).
 
@@ -90,7 +90,7 @@ Frontend (optional, `.env.local`): `BACKEND_URL` (default `http://localhost:4000
 - [calendar.ts](../../src/lib/calendar.ts): expands items onto a day (`blocksOn`), adds BeeReady's own "Get ready for …" block and the event itself for each planned event, counts free time (8:00–22:00), converts photo results (`itemsFromImport`, weekly blocks start on this week's Monday) and builds the sample week.
 - UI: [/calendar](../../src/app/(app)/calendar/page.tsx) (Day timeline, Week grid, Month dots) and the add/edit sheet [BlockEditor](../../src/components/calendar/BlockEditor.tsx). Today's summary, Next up and At a glance read the same blocks.
 - Photos can also be dropped on Bibi's panel or pasted (Ctrl+V). HEIC (iPhone), PDF, non-images and files over 40 MB get a Bulgarian explanation before any upload (`imageProblem()` in image.ts). Chrome/Edge on Windows can't decode HEIC.
-- Photos: [ImportPhotoButton](../../src/components/assistant/ImportPhoto.tsx) and the composer's image button call `sendImage` in [PipProvider](../../src/components/assistant/PipProvider.tsx). The browser shrinks the photo to a 1600px JPEG ([image.ts](../../src/lib/image.ts), also drops EXIF) and keeps a 360px thumbnail in the chat (only the newest 12 thumbnails are persisted).
+- Photos are **attachments** (2026-12-08, like ChatGPT/Claude): the camera, the picker, drag-and-drop and Ctrl+V all call `attachImage()` in [PipProvider](../../src/components/assistant/PipProvider.tsx), which checks and shrinks the photo and parks it in the composer (thumbnail chip with ✕). The next text or voice message sends photo + text together (`send()` → `sendPhoto()`); the text is optional, so Send works with the photo alone. The browser shrinks the photo to a 1600px JPEG ([image.ts](../../src/lib/image.ts), also drops EXIF) and keeps a 360px thumbnail in the chat (only the newest 12 thumbnails are persisted).
 - `POST /api/pip/read-schedule` (auth, 20 per user per hour): `{ image: data URL, today, weekday, note? }` → `{ summary, blocks: [{ title, kind, weekdays? | date?, start, end, location? }] }`. The vision model returns day **names**; the server maps them to numbers (numeric indexes from the model were unreliable in testing). Nothing is saved server-side: Pip shows an import card and the person ticks what to add. 503 without an OpenRouter key, 413 over the 6 MB JSON body limit, 429 when rate-limited, 502 upstream failure.
 
 ## Pinterest
@@ -105,11 +105,11 @@ Frontend (optional, `.env.local`): `BACKEND_URL` (default `http://localhost:4000
 
 ## Admin console
 
-`/admin` shows stats (users, active, routines, bugs), two 30-day single-series charts ([Charts.tsx](../../src/components/admin/Charts.tsx)), top actions and latest activity. Also:
+`/admin` shows stats (users, active, routines, bugs), two 30-day single-series charts (sign-ups, routines finished; [Charts.tsx](../../src/components/admin/Charts.tsx)) and a privacy note. There is no per-person activity feed. Also:
 
-- `/admin/users`: search, sort, pagination, and a detail drawer with promote, disable or delete. Admins can't act on themselves.
+- `/admin/users`: search, sort, pagination, and a detail drawer with promote, disable or delete. Admins can't act on themselves. The drawer shows only account facts (sign-up, last seen, last synced) and the person's bug reports, never their app data or activity.
 - `/admin/bugs`: triage with status and a note to the reporter. Query params are built with `withQuery()`, which drops empty values because the API rejects `severity=`.
-- `/admin/activity`: the event feed.
+- `/admin/activity` ("Usage"): anonymous daily totals of routines started/finished for 7/30/90 days (`GET /api/admin/usage?days=`).
 - `/admin/ai` ([page](../../src/app/admin/ai/page.tsx)):
   - Key status for OpenRouter, ElevenLabs and Pinterest.
   - **OpenRouter model picker:** live search of `openrouter.ai/api/v1/models`, a free-only filter, prices, and Use / Test.
@@ -120,6 +120,22 @@ Frontend (optional, `.env.local`): `BACKEND_URL` (default `http://localhost:4000
 ## Bug reports
 
 [BugReport.tsx](../../src/components/feedback/BugReport.tsx): `BugReportProvider` (root layout) and `useBugReport().openReport()`, opened from the desktop side nav and from Profile. Sends the title, description, severity, current path and user agent to `POST /api/bugs` (rate limit 10 per hour per user). `MyBugReports` lists the user's reports with their status and the admin's note.
+
+## Languages: Bulgarian and English (2026-12-08)
+
+- The switch is in Profile → Settings → "Език / Language" (`settings.language`, unset = Bulgarian). It applies instantly and syncs with the account.
+- Copy is written inline as pairs: `tr("Нов разговор", "New chat")` from [i18n.ts](../../src/lib/i18n.ts). `locale()` gives `bg-BG` / `en-GB` (both 24-hour); `speechLang()` drives speech recognition and browser speech.
+- [LanguageRoot](../../src/components/shell/LanguageRoot.tsx) (in the root layout) sets the module-level language **after hydration** and remounts the tree with a new key, so every `tr()` re-runs. Server render and first client render are always Bulgarian, so English users can see Bulgarian for a moment on a hard reload. Server-rendered metadata (`<title>`) stays Bulgarian.
+- Rule: never call `tr()` at module level (it would be frozen in Bulgarian). Constants with copy are functions (`const NAV = () => [...]`) or objects with getters (`KIND`, `OCCASIONS`, `CAL_KIND`).
+- The client sends `X-Lang` on every API call and TTS request ([api.ts](../../src/lib/api.ts), [voice.ts](../../src/lib/voice.ts)). The server reads it with `@Lang()` / `langOf()` ([common/lang.ts](../../server/src/common/lang.ts)) for prompts (chat, onboarding questions, photo replies), user-facing errors and the ElevenLabs `language_code`.
+- Saved user content (old chats, typed titles, memories) stays in the language it was written in.
+
+## Privacy of usage data (2026-12-08)
+
+- `activity_events` rows are now only `type` + time: `EventsService.count()` stores `user_id = null`, `meta = null`. Only `routine_started` and `routine_finished` are accepted (`POST /api/events`, extra fields stripped).
+- No longer logged at all: sign-ups, logins, Bibi chats, photos, bug reports (bug reports still exist in their own table).
+- Admin API returns totals only: `/admin/stats`, `/admin/usage`. `/admin/activity` (the per-person feed) was removed; the user drawer no longer reads `user_states` content.
+- **Open:** rows saved before this change may still carry a user id and details. They are never shown, but they were not deleted or anonymised (the agent's attempt to do that automatically was blocked as destructive; needs the user's go-ahead).
 
 ## Theming and atmosphere
 

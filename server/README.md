@@ -77,7 +77,7 @@ the user must have role `admin` (403 otherwise).
 | GET | `/auth/me` | auth | `{user}` |
 | GET | `/me/state` | auth | `{data, updatedAt}` (`data` null when nothing saved) |
 | PUT | `/me/state` | auth | `{data: object}` → `{updatedAt}`; bodies over 1 MB get 413 |
-| POST | `/events` | auth | `{type: routine_started\|routine_finished\|bug_reported\|pip_chat, meta?}` → 204 |
+| POST | `/events` | auth | `{type: routine_started\|routine_finished}` → 204; stored anonymously (no user, no details) |
 | POST | `/bugs` | auth | `{title 3-140, description 10-5000, severity?, page?, userAgent?}` → 201 `{bug}`; max 10/hour/user (429) |
 | GET | `/bugs/mine` | auth | the user's reports, newest first |
 | POST | `/pip/chat` | auth | `{messages:[{role,content}], context?}` → `{text}`; 503 `{configured:false}` without key; 502 upstream failure |
@@ -94,7 +94,7 @@ the user must have role `admin` (403 otherwise).
 | GET | `/admin/bugs` | admin | `?status=&severity=&page=&pageSize=` → `{items (with reporter), total, page, pageSize}` |
 | PATCH | `/admin/bugs/:id` | admin | `{status?, adminNote?}` → `{bug}` |
 | DELETE | `/admin/bugs/:id` | admin | 204 |
-| GET | `/admin/activity` | admin | `?limit=50&type=` → recent events with `user {id,name,email}` |
+| GET | `/admin/usage` | admin | `?days=30` (7–90) → anonymous daily `started`/`finished` totals |
 | GET | `/admin/settings` | admin | `{openrouterModel, elevenlabs:{voice:{voiceId,name,previewUrl}, modelId, tuning}, status:{openrouter, elevenlabs, pinterest}}` |
 | PUT | `/admin/settings` | admin | partial `{openrouterModel?, elevenlabs?:{voice?, modelId?, tuning?}}` (tuning values 0..1) → same shape as GET |
 | GET | `/admin/ai/models` | admin | `?search=&limit=50` → `{items:[{id,name,contextLength,promptPrice,completionPrice,description,free}], total}` (prices USD per 1M tokens; cached 10 min) |
@@ -107,7 +107,7 @@ the user must have role `admin` (403 otherwise).
 ### Notes
 
 - `users.active7d` / `active24h` in `/admin/stats` use `lastSeenAt` (refreshed on login and on
-  `/auth/me`, at most once a minute). `activeByDay` counts distinct users with any activity event.
+  `/auth/me`, at most once a minute). `routinesByDay` counts finished routines per day (anonymous).
   Day buckets use the database time zone (UTC in the Docker image).
 - Without `ELEVENLABS_API_KEY`, ElevenLabs only serves the first 3 shared-library voices and
   rejects search/filters. `/admin/voices?source=library` then filters those 3 locally and returns

@@ -1,7 +1,11 @@
 import type { ActivityKind, ActivityTemplate, Occasion, Profile } from "./types";
 import { uid } from "./time";
+import { tr } from "./i18n";
+import type { Language } from "./types";
 
 interface KindMeta {
+  /** [Bulgarian, English] */
+  labels: [string, string];
   label: string;
   /** CSS colour token for this activity's segment. */
   color: string;
@@ -11,21 +15,38 @@ interface KindMeta {
   verb: string;
 }
 
+/** Label pairs are [Bulgarian, English]; `label` and `verb` read the active language. */
+function meta(labels: [string, string], color: string, ink: string, minutes: number, minMinutes: number, verbs: [string, string]): KindMeta {
+  return {
+    labels,
+    color,
+    ink,
+    minutes,
+    minMinutes,
+    get label() {
+      return tr(labels[0], labels[1]);
+    },
+    get verb() {
+      return tr(verbs[0], verbs[1]);
+    },
+  };
+}
+
 export const KIND: Record<ActivityKind, KindMeta> = {
-  wake: { label: "Бавно събуждане", color: "var(--honey-soft)", ink: "var(--amber-ink)", minutes: 10, minMinutes: 3, verb: "Разсънване" },
-  shower: { label: "Душ", color: "var(--mist)", ink: "var(--mist-ink)", minutes: 12, minMinutes: 6, verb: "Под душа" },
-  skincare: { label: "Грижа за кожата", color: "#cfe0d4", ink: "var(--sage-ink)", minutes: 8, minMinutes: 3, verb: "Грижа за кожата" },
-  makeup: { label: "Грим", color: "var(--rose)", ink: "var(--clay-ink)", minutes: 20, minMinutes: 8, verb: "Гримиране" },
-  hair: { label: "Коса", color: "var(--clay)", ink: "var(--clay-ink)", minutes: 20, minMinutes: 8, verb: "Оправяне на косата" },
-  outfit: { label: "Обличане", color: "var(--sage)", ink: "var(--sage-ink)", minutes: 10, minMinutes: 5, verb: "Обличане" },
-  breakfast: { label: "Закуска", color: "var(--honey-2)", ink: "var(--amber-ink)", minutes: 12, minMinutes: 5, verb: "Закуска" },
-  coffee: { label: "Кафе", color: "#d9b38c", ink: "var(--clay-ink)", minutes: 5, minMinutes: 2, verb: "Кафе" },
-  pack: { label: "Чанта", color: "#d6cdb8", ink: "var(--ink-2)", minutes: 5, minMinutes: 2, verb: "Подреждане на чантата" },
-  nails: { label: "Нокти", color: "#efc3c9", ink: "var(--clay-ink)", minutes: 25, minMinutes: 10, verb: "Нокти" },
-  workout: { label: "Загрявка", color: "#bcd0a8", ink: "var(--sage-ink)", minutes: 15, minMinutes: 5, verb: "Движение" },
-  shave: { label: "Бръснене", color: "#c9d3d6", ink: "var(--mist-ink)", minutes: 10, minMinutes: 4, verb: "Бръснене" },
-  tidy: { label: "Бързо подреждане", color: "#d8d2c4", ink: "var(--ink-2)", minutes: 5, minMinutes: 2, verb: "Подреждане" },
-  custom: { label: "Нещо друго", color: "var(--paper-3)", ink: "var(--ink-2)", minutes: 10, minMinutes: 3, verb: "Действам" },
+  wake: meta(["Бавно събуждане", "Wake up slowly"], "var(--honey-soft)", "var(--amber-ink)", 10, 3, ["Разсънване", "Waking up"]),
+  shower: meta(["Душ", "Shower"], "var(--mist)", "var(--mist-ink)", 12, 6, ["Под душа", "In the shower"]),
+  skincare: meta(["Грижа за кожата", "Skincare"], "#cfe0d4", "var(--sage-ink)", 8, 3, ["Грижа за кожата", "Skincare"]),
+  makeup: meta(["Грим", "Make-up"], "var(--rose)", "var(--clay-ink)", 20, 8, ["Гримиране", "Doing make-up"]),
+  hair: meta(["Коса", "Hair"], "var(--clay)", "var(--clay-ink)", 20, 8, ["Оправяне на косата", "Doing hair"]),
+  outfit: meta(["Обличане", "Get dressed"], "var(--sage)", "var(--sage-ink)", 10, 5, ["Обличане", "Getting dressed"]),
+  breakfast: meta(["Закуска", "Breakfast"], "var(--honey-2)", "var(--amber-ink)", 12, 5, ["Закуска", "Breakfast"]),
+  coffee: meta(["Кафе", "Coffee"], "#d9b38c", "var(--clay-ink)", 5, 2, ["Кафе", "Coffee"]),
+  pack: meta(["Чанта", "Pack your bag"], "#d6cdb8", "var(--ink-2)", 5, 2, ["Подреждане на чантата", "Packing the bag"]),
+  nails: meta(["Нокти", "Nails"], "#efc3c9", "var(--clay-ink)", 25, 10, ["Нокти", "Nails"]),
+  workout: meta(["Загрявка", "Warm-up"], "#bcd0a8", "var(--sage-ink)", 15, 5, ["Движение", "Moving"]),
+  shave: meta(["Бръснене", "Shave & beard"], "#c9d3d6", "var(--mist-ink)", 10, 4, ["Бръснене", "Shaving"]),
+  tidy: meta(["Бързо подреждане", "Quick tidy"], "#d8d2c4", "var(--ink-2)", 5, 2, ["Подреждане", "Tidying"]),
+  custom: meta(["Нещо друго", "Something else"], "var(--paper-3)", "var(--ink-2)", 10, 3, ["Действам", "On it"]),
 };
 
 export const PICKABLE_KINDS: ActivityKind[] = [
@@ -43,16 +64,34 @@ export const PICKABLE_KINDS: ActivityKind[] = [
   "shave",
 ];
 
-export const OCCASIONS: Record<Occasion, { label: string; kinds: ActivityKind[]; travel: number; emoji: string }> = {
-  work: { label: "Работа", kinds: ["shower", "skincare", "outfit", "breakfast", "coffee", "pack"], travel: 25, emoji: "briefcase" },
-  date: { label: "Среща", kinds: ["shower", "skincare", "makeup", "hair", "outfit"], travel: 20, emoji: "heart" },
-  dinner: { label: "Вечеря навън", kinds: ["shower", "makeup", "hair", "outfit"], travel: 20, emoji: "utensils" },
-  gym: { label: "Фитнес", kinds: ["outfit", "coffee", "pack"], travel: 10, emoji: "dumbbell" },
-  party: { label: "Парти", kinds: ["shower", "skincare", "makeup", "hair", "outfit", "nails"], travel: 25, emoji: "sparkles" },
-  school: { label: "Училище или университет", kinds: ["shower", "outfit", "breakfast", "pack"], travel: 20, emoji: "graduation-cap" },
-  interview: { label: "Интервю", kinds: ["shower", "skincare", "makeup", "hair", "outfit", "pack"], travel: 30, emoji: "badge" },
-  travel: { label: "Пътуване", kinds: ["shower", "outfit", "coffee", "pack", "tidy"], travel: 40, emoji: "plane" },
-  everyday: { label: "Всяка сутрин", kinds: ["shower", "outfit", "breakfast", "coffee"], travel: 15, emoji: "sun" },
+interface OccasionMeta {
+  labels: [string, string];
+  label: string;
+  kinds: ActivityKind[];
+  travel: number;
+  emoji: string;
+}
+
+function occ(labels: [string, string], rest: { kinds: ActivityKind[]; travel: number; emoji: string }): OccasionMeta {
+  return {
+    labels,
+    ...rest,
+    get label() {
+      return tr(labels[0], labels[1]);
+    },
+  };
+}
+
+export const OCCASIONS: Record<Occasion, OccasionMeta> = {
+  work: occ(["Работа", "Work"], { kinds: ["shower", "skincare", "outfit", "breakfast", "coffee", "pack"], travel: 25, emoji: "briefcase" }),
+  date: occ(["Среща", "A date"], { kinds: ["shower", "skincare", "makeup", "hair", "outfit"], travel: 20, emoji: "heart" }),
+  dinner: occ(["Вечеря навън", "Dinner out"], { kinds: ["shower", "makeup", "hair", "outfit"], travel: 20, emoji: "utensils" }),
+  gym: occ(["Фитнес", "The gym"], { kinds: ["outfit", "coffee", "pack"], travel: 10, emoji: "dumbbell" }),
+  party: occ(["Парти", "A party"], { kinds: ["shower", "skincare", "makeup", "hair", "outfit", "nails"], travel: 25, emoji: "sparkles" }),
+  school: occ(["Училище или университет", "School or uni"], { kinds: ["shower", "outfit", "breakfast", "pack"], travel: 20, emoji: "graduation-cap" }),
+  interview: occ(["Интервю", "An interview"], { kinds: ["shower", "skincare", "makeup", "hair", "outfit", "pack"], travel: 30, emoji: "badge" }),
+  travel: occ(["Пътуване", "A trip"], { kinds: ["shower", "outfit", "coffee", "pack", "tidy"], travel: 40, emoji: "plane" }),
+  everyday: occ(["Всяка сутрин", "Everyday mornings"], { kinds: ["shower", "outfit", "breakfast", "coffee"], travel: 15, emoji: "sun" }),
 };
 
 export function makeActivity(kind: ActivityKind, minutes?: number, label?: string): ActivityTemplate {
@@ -129,26 +168,18 @@ export function detectOccasion(text: string): Occasion | null {
   return null;
 }
 
-/* ---------------- Migrating saved English labels to Bulgarian ---------------- */
+/* ---------------- Default labels in the active language ---------------- */
 
-const OLD_KIND_LABELS: Record<string, ActivityKind> = {
-  "Wake up slowly": "wake", Shower: "shower", Skincare: "skincare", "Make-up": "makeup", Hair: "hair", "Get dressed": "outfit",
-  Breakfast: "breakfast", Coffee: "coffee", "Pack your bag": "pack", Nails: "nails", "Warm-up": "workout", "Shave & beard": "shave",
-  "Quick tidy": "tidy", "Something else": "custom",
-};
-const OLD_OCCASION_LABELS: Record<string, Occasion> = {
-  Work: "work", "A date": "date", "Dinner out": "dinner", "The gym": "gym", "A party": "party", "School or uni": "school",
-  "An interview": "interview", "A trip": "travel", "Everyday mornings": "everyday",
-};
+const idx = (lang: Language) => (lang === "en" ? 1 : 0);
 
-/** Activity label in Bulgarian: default English labels saved before the switch are swapped for today's. */
-export function bgActivityLabel(label: string): string {
-  const k = OLD_KIND_LABELS[label];
-  return k ? KIND[k].label : label;
+/** A default activity label (in either language) rewritten in `lang`; anything the person typed stays as it is. */
+export function localActivityLabel(label: string, lang: Language): string {
+  for (const m of Object.values(KIND)) if (m.labels.includes(label)) return m.labels[idx(lang)];
+  return label;
 }
 
-/** Routine name in Bulgarian, for routines named after an occasion before the switch. */
-export function bgRoutineName(name: string): string {
-  const o = OLD_OCCASION_LABELS[name];
-  return o ? OCCASIONS[o].label : name;
+/** A routine named after an occasion (in either language) rewritten in `lang`. */
+export function localRoutineName(name: string, lang: Language): string {
+  for (const m of Object.values(OCCASIONS)) if (m.labels.includes(name)) return m.labels[idx(lang)];
+  return name;
 }

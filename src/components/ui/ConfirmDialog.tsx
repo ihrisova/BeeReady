@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Button } from "./Button";
+import { tr } from "@/lib/i18n";
 
 /** In-app confirmation — calm glass, focus on the safe choice, Esc cancels. */
 export function ConfirmDialog({
@@ -10,7 +11,7 @@ export function ConfirmDialog({
   title,
   body,
   confirmLabel,
-  cancelLabel = "Продължи",
+  cancelLabel = tr("Продължи", "Continue"),
   onConfirm,
   onCancel,
 }: {

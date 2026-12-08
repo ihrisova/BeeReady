@@ -1,5 +1,19 @@
 # Current State
 
+## Latest: English switch, admin privacy, photo attachments (2026-12-08)
+
+User asked: does the app have English and Bulgarian (if not, add a switcher); make the admin panel respect privacy (the "Активност" tab logged everything); and make uploaded photos attach to the next message like ChatGPT/Claude.
+
+- **Languages** ([architecture](architecture/overview.md#languages-bulgarian-and-english-2026-12-08)): there was no English. Now Profile → Settings → "Език / Language" switches Bulgarian ⇄ English instantly. All ~55 client files use `tr(bg, en)`; the server prompts, errors and ElevenLabs language follow `X-Lang`. Default labels saved as text follow the language (`localize()`). Also fixed: several spots that were still English in Bulgarian mode (History rows, Plan "of prep", onboarding estimate line, "Now:", schedule comparison, pager).
+- **Privacy** ([architecture](architecture/overview.md#privacy-of-usage-data-2026-12-08)): events are anonymous counts of routines started/finished only. Chats, photos, logins, sign-ups and bug reports are no longer logged. `/admin/activity` is now "Usage" (anonymous daily totals); the overview shows a privacy note instead of the per-person feed; the user drawer no longer shows activity or app-data counts. New Profile toggle "Anonymous usage stats" (on by default).
+- **Photo attachments**: camera, picker, drop and paste attach the photo to the composer (thumbnail with ✕); the next typed or spoken message sends both. Send works with the photo alone.
+- Checks run: `tsc --noEmit` (app + server) and `eslint src` pass. In the browser (signed in as the QA account, existing dev server on :3000): switched to English and back; scanned Today, Calendar, History, Inspiration, Plan, Profile and the 404 page for leftover Cyrillic (only saved user content remained; fixed memory-category and risk labels that were frozen at import); attached a generated timetable image → chip appeared, nothing sent, typed a question → one message with photo + text, Bibi replied in English with an import card; on-device reply in English; `POST /events` with `pip_chat` → 400, with extra `meta` → stored without it; `/admin/usage` as non-admin → 403; old `/admin/activity` API → 404; login error in English with `X-Lang: en`.
+- Not verified: the admin pages visually (the QA account is not an admin); dark mode in English; `npm run build`; server `npm run build` (would crash the running watcher).
+- **Needs the user's OK:** anonymising/deleting old `activity_events` rows saved before the change (they may hold user ids and details; they are never shown). The agent's automatic clean-up was blocked as destructive.
+- Server-rendered `<title>`/metadata stays Bulgarian. English users may see Bulgarian for a moment on a hard reload (language is applied after hydration).
+- **Photo reads failing with "Не успях да я видя точно сега"** (user report, same day): that text was the catch-all for any server error, so the real reason was hidden. The user's low-res screenshot and synthetic timetables all returned 200, so the exact failure of their full-size photo was not reproduced. Likely causes for a dense timetable: the Next `/api` proxy's 30s default timeout, the 60s model timeout, or the 2,500-token reply cap (one JSON block per lesson). Fixed: `experimental.proxyTimeout: 240_000` in [next.config.ts](../next.config.ts); the photo read allows 8,000 tokens and 100s, retries once on timeouts/upstream errors, and returns a specific reason (`photoError()` in [pip.module.ts](../server/src/pip/pip.module.ts)); the client shows that reason, or "took too long" on a proxy 500/504, or the status code. Prompt asks to leave out teacher names. Checked: a 48-lesson synthetic timetable via the proxy → 200, 48 blocks, 19s. Bibi still can't delete existing calendar items from a chat request (she says so).
+- Changes recorded in the accompanying commit.
+
 ## Latest: Bulgarian app, Bibi, chat history, voices, timetable and photo fixes (2026-12-08)
 
 User asked for: chat history, a fixed dropdown, a different font, voice options for non-admin users, correct local time, the app in Bulgarian, a fix for "the timetable problem", and Pip renamed to Bibi. They said an ElevenLabs key was added, and that their images weren't accepted.
@@ -16,7 +30,7 @@ User asked for: chat history, a fixed dropdown, a different font, voice options 
 - Checks run: `tsc --noEmit` (app + server), `eslint src`, `npm run build` all pass (server `npm run build` not run, because it crashes the running watcher). curl: `/api/voices` (21 voices), Bulgarian TTS 200, Bulgarian chat stating the correct local time. Brain phrases tested with a jiti script. In the browser (1440×900): Today, Calendar week with an overlapping block, chat send → new chat → history → reopen, Profile dropdown (mouse + keyboard), voice select + preview (TTS 200) as a normal user, HEIC drop message, JPEG timetable drop → import card with correct Bulgarian weekdays.
 - Test account: `QA_EMAIL`/`QA_PASSWORD` in [server/.env.example](../server/.env.example) (local only; its account name shows as "???" because it was created through a shell with the wrong encoding).
 - Haiku QA (medium) was started but **stopped by the user** before it reported; its only result was that chat history persists across reload. Re-run it when convenient.
-- Nothing committed.
+- Changes recorded in the accompanying commit.
 
 ## Latest: simple pitch deck (2026-12-07)
 
@@ -63,7 +77,7 @@ User asked for: chat history, a fixed dropdown, a different font, voice options 
 - Dev note: after editing globals.css the Turbopack dev server sometimes keeps serving old CSS; restart `npm run dev`. Running `npm run build` in `server/` while `start:dev` watches wipes `dist/` and crashes the watcher; restart it.
 - Test account: `qa.calendar@beeready.local` (local only; has the sample week, a few photo blocks and one ticked block).
 - Bow v2 (same day): user said the bow was "too 3d and not stylised and doesnt have details and its too bubbly" and wants a coquette look. `Bow` in [Ornaments.tsx](../src/components/theme/Ornaments.tsx) is now flat line art: outlined slim loops with shaded insides and folds, a stitched line, a pinched knot with a pearl, long tails with V-notches. Checked enlarged in the browser; user approval pending.
-- Nothing committed.
+- Changes recorded in the accompanying commit.
 
 ## Latest: 404 page (2026-12-01)
 
@@ -88,7 +102,7 @@ User asked for: chat history, a fixed dropdown, a different font, voice options 
   - User/Iva review. The inspiration slide wording is the agent's, not Iva's own story.
   - The PPTX uses Georgia/Segoe UI (not the web fonts).
   - Motion and Web Speech tiles use neutral glyphs (no official icon in Simple Icons).
-  - Nothing committed.
+  - Changes recorded in the accompanying commit.
 
 ## Latest: gender/age-aware onboarding + Pip's questions (2026-11-26)
 

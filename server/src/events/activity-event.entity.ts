@@ -9,13 +9,9 @@ import {
 } from 'typeorm';
 import { User } from '../users/user.entity';
 
-export const CLIENT_EVENT_TYPES = [
-  'routine_started',
-  'routine_finished',
-  'bug_reported',
-  'pip_chat',
-] as const;
-export const EVENT_TYPES = ['signup', 'login', ...CLIENT_EVENT_TYPES] as const;
+/** The only things counted, anonymously. See EventsService for the privacy rules. */
+export const CLIENT_EVENT_TYPES = ['routine_started', 'routine_finished'] as const;
+export const EVENT_TYPES = CLIENT_EVENT_TYPES;
 export type EventType = (typeof EVENT_TYPES)[number];
 
 @Entity('activity_events')

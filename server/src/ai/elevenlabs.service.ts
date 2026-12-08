@@ -19,7 +19,7 @@ export interface PublicVoice {
 }
 
 const VOICES_TTL_MS = 10 * 60_000;
-/** Models that accept a language_code; Pip always speaks Bulgarian. */
+/** Models that accept a language_code (Bulgarian by default, English when the app is in English). */
 const LANGUAGE_CODE_MODELS = /^(eleven_turbo_v2_5|eleven_flash_v2_5|eleven_v3)/;
 
 @Injectable()
@@ -142,7 +142,7 @@ export class ElevenLabsService {
    */
   async streamSpeech(
     res: ExpressResponse,
-    opts: { text: string; voiceId?: string; modelId?: string; tuning?: TuningSetting },
+    opts: { text: string; voiceId?: string; modelId?: string; tuning?: TuningSetting; lang?: 'bg' | 'en' },
   ) {
     const key = this.config.get<string>('ELEVENLABS_API_KEY');
     if (!key) return res.status(503).json({ configured: false });
@@ -158,7 +158,7 @@ export class ElevenLabsService {
           body: JSON.stringify({
             text: opts.text,
             model_id: modelId,
-            ...(LANGUAGE_CODE_MODELS.test(modelId) ? { language_code: 'bg' } : {}),
+            ...(LANGUAGE_CODE_MODELS.test(modelId) ? { language_code: opts.lang ?? 'bg' } : {}),
             voice_settings: {
               stability: t.stability,
               similarity_boost: t.similarityBoost,

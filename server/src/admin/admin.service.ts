@@ -6,21 +6,17 @@ import { ActivityEvent } from '../events/activity-event.entity';
 import { UserState } from '../state/user-state.entity';
 import { toPublicUser, User } from '../users/user.entity';
 import type {
-  ActivityQuery,
   ListBugsQuery,
   ListUsersQuery,
   UpdateBugDto,
   UpdateUserDto,
+  UsageQuery,
 } from './admin.dto';
 
 type DayRow = { date: string; count: string };
 
 const reporter = (u: User | null | undefined) =>
   u ? { id: u.id, name: u.name, email: u.email } : null;
-
-function arrLen(v: unknown) {
-  return Array.isArray(v) ? v.length : 0;
-}
 
 @Injectable()
 export class AdminService {
@@ -54,10 +50,11 @@ export class AdminService {
       FROM ${days}
       LEFT JOIN users u ON u.created_at::date = d::date
       GROUP BY d ORDER BY d`);
-    const active = await q<DayRow>(`
-      SELECT to_char(d, 'YYYY-MM-DD') AS date, count(DISTINCT e.user_id) AS count
+    // Anonymous: routines finished per day (events are never linked to a person).
+    const routines = await q<DayRow>(`
+      SELECT to_char(d, 'YYYY-MM-DD') AS date, count(e.id) AS count
       FROM ${days}
-      LEFT JOIN activity_events e ON e.created_at::date = d::date
+      LEFT JOIN activity_events e ON e.created_at::date = d::date AND e.type = 'routine_finished'
       GROUP BY d ORDER BY d`);
 
     const [bugRow] = await q<Record<string, string>>(`
@@ -70,7 +67,7 @@ export class AdminService {
 
     const top = await q<{ type: string; count: string }>(`
       SELECT type, count(*) AS count FROM activity_events
-      WHERE created_at >= now() - interval '7 days'
+      WHERE created_at >= now() - interval '7 days' AND type IN ('routine_started', 'routine_finished')
       GROUP BY type ORDER BY count(*) DESC, type ASC`);
     const by = (t: string) => n(top.find((r) => r.type === t)?.count);
 
@@ -84,7 +81,7 @@ export class AdminService {
         active24h: n(userRow.active24h),
       },
       signupsByDay: signups.map((r) => ({ date: r.date, count: n(r.count) })),
-      activeByDay: active.map((r) => ({ date: r.date, count: n(r.count) })),
+      routinesByDay: routines.map((r) => ({ date: r.date, count: n(r.count) })),
       bugs: {
         open: n(bugRow.open),
         inProgress: n(bugRow.in_progress),
@@ -94,9 +91,7 @@ export class AdminService {
       events: {
         routinesStarted7d: by('routine_started'),
         routinesFinished7d: by('routine_finished'),
-        pipChats7d: by('pip_chat'),
       },
-      topEvents7d: top.map((r) => ({ type: r.type, count: n(r.count) })),
     };
   }
 
@@ -115,19 +110,10 @@ export class AdminService {
       .take(pageSize);
     const [rows, total] = await qb.getManyAndCount();
 
+    // Privacy: no per-person usage here, only the account and how many bugs they reported.
     const ids = rows.map((u) => u.id);
-    const routineCounts = new Map<string, number>();
     const bugCounts = new Map<string, number>();
     if (ids.length) {
-      const r = await this.events
-        .createQueryBuilder('e')
-        .select('e.userId', 'userId')
-        .addSelect('count(*)', 'count')
-        .where('e.userId IN (:...ids)', { ids })
-        .andWhere('e.type = :t', { t: 'routine_finished' })
-        .groupBy('e.userId')
-        .getRawMany<{ userId: string; count: string }>();
-      r.forEach((x) => routineCounts.set(x.userId, Number(x.count)));
       const b = await this.bugs
         .createQueryBuilder('b')
         .select('b.userId', 'userId')
@@ -141,7 +127,6 @@ export class AdminService {
     return {
       items: rows.map((u) => ({
         ...toPublicUser(u),
-        routinesFinished: routineCounts.get(u.id) ?? 0,
         bugCount: bugCounts.get(u.id) ?? 0,
       })),
       total,
@@ -158,34 +143,15 @@ export class AdminService {
 
   async userDetail(id: string) {
     const user = await this.getUserOr404(id);
-    const [state, recent, bugs] = await Promise.all([
-      this.states.findOne({ where: { userId: id } }),
-      this.events.find({ where: { userId: id }, order: { createdAt: 'DESC' }, take: 30 }),
+    // Privacy: admins see the account and the person's own bug reports, never what is in
+    // their app data (plans, history, memories, chats) or what they did when.
+    const [state, bugs] = await Promise.all([
+      this.states.findOne({ where: { userId: id }, select: { userId: true, updatedAt: true } }),
       this.bugs.find({ where: { userId: id }, order: { createdAt: 'DESC' } }),
     ]);
-    const data = (state?.data ?? {}) as Record<string, unknown>;
-    const profile = data.profile as Record<string, unknown> | null | undefined;
-    const profileName =
-      profile && typeof profile === 'object' && typeof profile.name === 'string'
-        ? profile.name
-        : null;
-
     return {
       user: toPublicUser(user),
-      stateSummary: {
-        hasState: !!state,
-        updatedAt: state?.updatedAt ?? null,
-        profileName,
-        eventsCount: arrLen(data.events),
-        historyCount: arrLen(data.history),
-        memoriesCount: arrLen(data.memories),
-      },
-      recentActivity: recent.map((e) => ({
-        id: e.id,
-        type: e.type,
-        meta: e.meta,
-        createdAt: e.createdAt,
-      })),
+      stateSummary: { hasState: !!state, updatedAt: state?.updatedAt ?? null },
       bugs: bugs.map(toBugDto),
     };
   }
@@ -247,22 +213,26 @@ export class AdminService {
     if (!res.affected) throw new NotFoundException('Bug report not found');
   }
 
-  // ---------- activity ----------
+  // ---------- usage (anonymous totals only) ----------
 
-  async activity(query: ActivityQuery) {
-    const rows = await this.events.find({
-      where: query.type ? { type: query.type } : {},
-      relations: { user: true },
-      order: { createdAt: 'DESC' },
-      take: query.limit,
-    });
-    return rows.map((e) => ({
-      id: e.id,
-      type: e.type,
-      meta: e.meta,
-      createdAt: e.createdAt,
-      user: reporter(e.user),
-    }));
+  async usage(query: UsageQuery) {
+    const rows = (await this.events.query(
+      `SELECT to_char(d, 'YYYY-MM-DD') AS date,
+              count(e.id) FILTER (WHERE e.type = 'routine_started') AS started,
+              count(e.id) FILTER (WHERE e.type = 'routine_finished') AS finished
+       FROM generate_series(current_date - ($1::int - 1), current_date, interval '1 day') AS d
+       LEFT JOIN activity_events e ON e.created_at::date = d::date
+       GROUP BY d ORDER BY d`,
+      [query.days],
+    )) as { date: string; started: string; finished: string }[];
+    const days = rows.map((r) => ({ date: r.date, started: Number(r.started), finished: Number(r.finished) }));
+    return {
+      days,
+      totals: {
+        started: days.reduce((a, d) => a + d.started, 0),
+        finished: days.reduce((a, d) => a + d.finished, 0),
+      },
+    };
   }
 }
 

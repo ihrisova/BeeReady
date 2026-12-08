@@ -1,13 +1,14 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { bgActivityLabel, bgRoutineName } from "./activities";
+import { localActivityLabel, localRoutineName } from "./activities";
 import type {
   ActiveSession,
   CalendarItem,
   ChatMessage,
   ChatThread,
   HistoryEntry,
+  Language,
   Memory,
   PlannedEvent,
   Profile,
@@ -46,31 +47,41 @@ const EMPTY: AppState = {
   settings: { theme: "light", palette: "blossom", mascot: "auto", voiceReplies: true },
 };
 
-/** English titles from the sample data shipped before the app switched to Bulgarian. */
-const OLD_TITLES: Record<string, string> = {
-  "Work morning": "Работна сутрин", "Dinner with friends": "Вечеря с приятели", "Gym before work": "Фитнес преди работа",
-  "Date night": "Вечер на среща", "Birthday drinks": "Рожден ден", "Morning routine": "Сутрешна рутина",
-  "Travel to university": "Път до университета", Lectures: "Лекции", "Lunch & free time": "Обяд и почивка",
-  "Study session": "Учене", "Study mathematics": "Математика", Gym: "Фитнес", "Free time": "Свободно време",
-  "Brunch with friends": "Брънч с приятели", "Getting ready": "Приготвяне", "Main building": "Ректорат", Library: "Библиотека",
-};
-const bgTitle = (t: string) => OLD_TITLES[t] ?? t;
+/** [English, Bulgarian] titles of the shipped sample data, so they follow the app language. */
+const SAMPLE_TITLES: [string, string][] = [
+  ["Work morning", "Работна сутрин"], ["Dinner with friends", "Вечеря с приятели"], ["Gym before work", "Фитнес преди работа"],
+  ["Date night", "Вечер на среща"], ["Birthday drinks", "Рожден ден"], ["Morning routine", "Сутрешна рутина"],
+  ["Travel to university", "Път до университета"], ["Lectures", "Лекции"], ["Lunch & free time", "Обяд и почивка"],
+  ["Study session", "Учене"], ["Study mathematics", "Математика"], ["Gym", "Фитнес"], ["Free time", "Свободно време"],
+  ["Brunch with friends", "Брънч с приятели"], ["Getting ready", "Приготвяне"], ["Main building", "Ректорат"], ["Library", "Библиотека"],
+];
+function localTitle(t: string, lang: Language): string {
+  const pair = SAMPLE_TITLES.find((p) => p.includes(t));
+  return pair ? pair[lang === "en" ? 0 : 1] : t;
+}
 
-/** Saved data from before the Bulgarian switch: swap default English labels for Bulgarian ones. */
-function migrate(saved: Partial<AppState>): Partial<AppState> {
-  const acts = <T extends { label: string }>(list: T[] | undefined) => list?.map((a) => ({ ...a, label: bgActivityLabel(a.label) }));
+/**
+ * Rewrite default labels and sample titles in the given language (they are saved as text).
+ * Runs on load and when the language changes; anything the person typed is left alone.
+ */
+export function localize(saved: Partial<AppState>, lang: Language): Partial<AppState> {
+  const acts = <T extends { label: string }>(list: T[] | undefined) => list?.map((a) => ({ ...a, label: localActivityLabel(a.label, lang) }));
   const out: Partial<AppState> = {
     ...saved,
     profile: saved.profile ? { ...saved.profile, activities: acts(saved.profile.activities) ?? [] } : saved.profile,
-    routines: saved.routines?.map((r) => ({ ...r, name: bgTitle(bgRoutineName(r.name)), activities: acts(r.activities) ?? [] })),
-    events: saved.events?.map((e) => ({ ...e, title: bgTitle(e.title) })),
-    session: saved.session ? { ...saved.session, title: bgTitle(saved.session.title), activities: acts(saved.session.activities) ?? [] } : saved.session,
-    history: saved.history?.map((h) => ({ ...h, title: bgTitle(h.title), activities: acts(h.activities) ?? [] })),
-    calendar: saved.calendar?.map((c) => (c.source === "sample" ? { ...c, title: bgTitle(c.title), location: c.location ? bgTitle(c.location) : c.location } : c)),
+    routines: saved.routines?.map((r) => ({ ...r, name: localTitle(localRoutineName(r.name, lang), lang), activities: acts(r.activities) ?? [] })),
+    events: saved.events?.map((e) => ({ ...e, title: localTitle(e.title, lang) })),
+    session: saved.session ? { ...saved.session, title: localTitle(saved.session.title, lang), activities: acts(saved.session.activities) ?? [] } : saved.session,
+    history: saved.history?.map((h) => ({ ...h, title: localTitle(h.title, lang), activities: acts(h.activities) ?? [] })),
+    calendar: saved.calendar?.map((c) => (c.source === "sample" ? { ...c, title: localTitle(c.title, lang), location: c.location ? localTitle(c.location, lang) : c.location } : c)),
   };
   // Drop keys missing from older saves so they don't overwrite EMPTY's defaults with undefined.
   for (const k of Object.keys(out) as (keyof AppState)[]) if (out[k] === undefined) delete out[k];
   return out;
+}
+
+function migrate(saved: Partial<AppState>): Partial<AppState> {
+  return localize(saved, saved.settings?.language === "en" ? "en" : "bg");
 }
 
 let state: AppState = EMPTY;

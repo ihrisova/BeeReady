@@ -1,3 +1,5 @@
+import { getLang, tr } from "./i18n";
+
 /**
  * Thin client for the NestJS backend. The browser always calls same-origin
  * `/api/*`; next.config.ts rewrites that to the backend (BACKEND_URL).
@@ -19,11 +21,11 @@ export async function api<T = unknown>(path: string, init: RequestInit & { json?
     res = await fetch(`/api${path}`, {
       credentials: "same-origin",
       ...rest,
-      headers: { ...(json !== undefined ? { "Content-Type": "application/json" } : {}), ...headers },
+      headers: { "X-Lang": getLang(), ...(json !== undefined ? { "Content-Type": "application/json" } : {}), ...headers },
       body: json !== undefined ? JSON.stringify(json) : rest.body,
     });
   } catch {
-    throw new ApiError(0, "Няма връзка със сървъра на BeeReady. Работи ли бекендът?");
+    throw new ApiError(0, tr("Няма връзка със сървъра на BeeReady. Работи ли бекендът?", "Can't reach the BeeReady server. Is the backend running?"));
   }
   if (res.status === 204) return undefined as T;
   const text = await res.text();
@@ -39,7 +41,7 @@ export async function api<T = unknown>(path: string, init: RequestInit & { json?
         ? Array.isArray((body as { message: unknown }).message)
           ? ((body as { message: string[] }).message[0] ?? "")
           : String((body as { message: unknown }).message)
-        : "") || (res.status >= 500 ? "Сървърът има проблем. Опитай пак след малко." : `Заявката не успя (${res.status})`);
+        : "") || (res.status >= 500 ? tr("Сървърът има проблем. Опитай пак след малко.", "The server has a problem. Try again in a moment.") : tr(`Заявката не успя (${res.status})`, `The request failed (${res.status})`));
     throw new ApiError(res.status, msg, body);
   }
   return body as T;

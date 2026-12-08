@@ -17,6 +17,7 @@ import { ScheduleComparison } from "@/components/schedule/ScheduleComparison";
 import { RiskIndicator } from "@/components/schedule/RiskIndicator";
 import { pinterestUrl } from "@/components/inspiration/pinterest";
 import { usePip } from "./PipProvider";
+import { getLang, locale, tr } from "@/lib/i18n";
 
 /** Cards sit on paper, not glass: structured content reads best on a solid, warm surface. */
 const shell = "rounded-[22px] bg-paper/85 p-4 ring-1 ring-line shadow-1 dark:bg-paper-2/80";
@@ -40,7 +41,7 @@ export function CardView({ card, messageId, index }: { card: AssistantCard; mess
         <div className={shell}>
           <RiskIndicator level={card.level} slackMinutes={card.slackMinutes} note={card.note} />
           <p className="mt-2 text-[13px] text-ink-3">
-            Готовност в <b className="tabular font-semibold text-ink">{fmtClock(card.finishAt)}</b> · тръгване в{" "}
+            {tr("Готовност в", "Ready at")} <b className="tabular font-semibold text-ink">{fmtClock(card.finishAt)}</b> · {tr("тръгване в", "leave at")}{" "}
             <b className="tabular font-semibold text-ink">{fmtClock(card.leaveAt)}</b>
           </p>
         </div>
@@ -56,7 +57,7 @@ export function CardView({ card, messageId, index }: { card: AssistantCard; mess
     case "inspiration":
       return (
         <div className={shell}>
-          <p className="eyebrow mb-2">Търсения в Pinterest</p>
+          <p className="eyebrow mb-2">{tr("Търсения в Pinterest", "Pinterest searches")}</p>
           <div className="flex flex-wrap gap-2">
             {card.queries.map((q) => (
               <a
@@ -88,11 +89,11 @@ function ScheduleCard({ card }: { card: Extract<AssistantCard, { type: "schedule
         <div>
           <p className="eyebrow">{card.title}</p>
           <p className="mt-1 text-[13px] text-ink-3">
-            Пристигане {fmtClock(card.eventAt)} · {card.travelMinutes} мин път
+            {tr("Пристигане", "Arrive")} {fmtClock(card.eventAt)} · {card.travelMinutes} {tr("мин път", "min travel")}
           </p>
         </div>
         <div className="text-right">
-          <p className="text-[12px] text-ink-3">Започни в</p>
+          <p className="text-[12px] text-ink-3">{tr("Започни в", "Start at")}</p>
           <p className="tabular text-[30px] font-light leading-none tracking-tight">
             {start.time}
             <span className="ml-0.5 text-[13px] font-medium uppercase text-ink-3">{start.period}</span>
@@ -112,7 +113,7 @@ function ScheduleCard({ card }: { card: Extract<AssistantCard, { type: "schedule
             router.push("/live");
           }}
         >
-          Започни сега
+          {tr("Започни сега", "Start now")}
         </Button>
         <Button
           variant="outline"
@@ -124,9 +125,9 @@ function ScheduleCard({ card }: { card: Extract<AssistantCard, { type: "schedule
             setSaved(true);
           }}
         >
-          {saved ? "Добавено в Днес" : "Запази за по-късно"}
+          {saved ? tr("Добавено в Днес", "Added to Today") : tr("Запази за по-късно", "Save for later")}
         </Button>
-        <span className="tabular ml-auto text-[12px] text-ink-3">{fmtDuration(total)} общо</span>
+        <span className="tabular ml-auto text-[12px] text-ink-3">{fmtDuration(total)} {tr("общо", "total")}</span>
       </div>
     </div>
   );
@@ -143,7 +144,7 @@ function AlternativesCard({ card }: { card: Extract<AssistantCard, { type: "alte
   };
   return (
     <div className={shell}>
-      <p className="eyebrow mb-3">Три начина да го направиш</p>
+      <p className="eyebrow mb-3">{tr("Три начина да го направиш", "Three ways to do it")}</p>
       <ul className="space-y-3">
         {card.options.map((o) => {
           const total = o.activities.reduce((s, a) => s + a.minutes, 0) + o.bufferMinutes;
@@ -156,7 +157,7 @@ function AlternativesCard({ card }: { card: Extract<AssistantCard, { type: "alte
                 <span className="flex items-baseline justify-between">
                   <span className="text-[15px] font-semibold">{o.name}</span>
                   <span className="tabular text-[13px] text-ink-3">
-                    начало {fmtClock(o.startAt)} · {total} мин
+                    {tr("начало", "start")} {fmtClock(o.startAt)} · {total} {tr("мин", "min")}
                   </span>
                 </span>
                 <span className="mt-0.5 block text-[13px] text-ink-3">{o.blurb}</span>
@@ -204,27 +205,27 @@ function MemoryConfirm({ card, messageId, index }: { card: Extract<AssistantCard
   };
   return (
     <motion.div layout className={`${shell} relative overflow-hidden`}>
-      <p className="eyebrow">Да запомня ли това?</p>
+      <p className="eyebrow">{tr("Да запомня ли това?", "Shall I remember this?")}</p>
       <p className="display mt-1.5 text-[22px] leading-tight">“{card.text}”</p>
       {card.resolved ? (
         <p className="mt-3 inline-flex items-center gap-1.5 text-[13px] font-medium text-sage-ink">
           {card.resolved === "saved" ? (
             <>
-              <Check className="size-4" /> Запазено в спомените
+              <Check className="size-4" /> {tr("Запазено в спомените", "Saved to memories")}
             </>
           ) : (
             <>
-              <X className="size-4" /> Не е запазено
+              <X className="size-4" /> {tr("Не е запазено", "Not saved")}
             </>
           )}
         </p>
       ) : (
         <div className="mt-3 flex gap-2">
           <Button variant="ink" size="sm" icon={<Check className="size-3.5" />} onClick={() => resolve("saved")}>
-            Запомни
+            {tr("Запомни", "Remember")}
           </Button>
           <Button variant="ghost" size="sm" onClick={() => resolve("dismissed")}>
-            Не сега
+            {tr("Не сега", "Not now")}
           </Button>
         </div>
       )}
@@ -232,14 +233,14 @@ function MemoryConfirm({ card, messageId, index }: { card: Extract<AssistantCard
   );
 }
 
-const WD = ["нд", "пн", "вт", "ср", "чт", "пт", "сб"];
+const WD = () => (getLang() === "en" ? ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] : ["нд", "пн", "вт", "ср", "чт", "пт", "сб"]);
 
 function whenLabel(b: ImportedBlock) {
-  if (b.date) return new Date(`${b.date}T00:00`).toLocaleDateString("bg-BG", { weekday: "short", month: "short", day: "numeric" });
+  if (b.date) return new Date(`${b.date}T00:00`).toLocaleDateString(locale(), { weekday: "short", month: "short", day: "numeric" });
   const days = (b.weekdays ?? []).slice().sort((a, c) => ((a + 6) % 7) - ((c + 6) % 7));
-  if (days.length === 5 && [1, 2, 3, 4, 5].every((d) => days.includes(d))) return "Делнични дни";
-  if (days.length === 7) return "Всеки ден";
-  return days.map((d) => WD[d]).join(", ");
+  if (days.length === 5 && [1, 2, 3, 4, 5].every((d) => days.includes(d))) return tr("Делнични дни", "Weekdays");
+  if (days.length === 7) return tr("Всеки ден", "Every day");
+  return days.map((d) => WD()[d]).join(", ");
 }
 
 /** Blocks Pip read from a photo: tick what to keep, then add them to the calendar. */
@@ -255,10 +256,10 @@ function ImportCard({ card, messageId, index }: { card: Extract<AssistantCard, {
         <span className="flex size-9 items-center justify-center rounded-full bg-honey-soft text-amber-ink">
           <Check className="size-4.5" />
         </span>
-        <p className="flex-1 text-[14px] text-ink-2">{card.resolved === "added" ? `Добавени ${card.added ?? 0} в календара ти.` : "Не са добавени в календара."}</p>
+        <p className="flex-1 text-[14px] text-ink-2">{card.resolved === "added" ? tr(`Добавени ${card.added ?? 0} в календара ти.`, `Added ${card.added ?? 0} to your calendar.`) : tr("Не са добавени в календара.", "Not added to the calendar.")}</p>
         {card.resolved === "added" && (
           <Link href="/calendar" className="text-[13.5px] font-semibold text-ink underline decoration-honey decoration-2 underline-offset-4">
-            Отвори календара
+            {tr("Отвори календара", "Open calendar")}
           </Link>
         )}
       </div>
@@ -285,7 +286,7 @@ function ImportCard({ card, messageId, index }: { card: Extract<AssistantCard, {
                   <span className="block truncate text-[14.5px] font-semibold text-ink">{b.title}</span>
                   <span className="tabular block truncate text-[12.5px] text-ink-2">
                     {whenLabel(b)} · {b.start}–{b.end}
-                    {b.location ? ` · ${b.location}` : ""} · {CAL_KIND[b.kind]?.label ?? "Друго"}
+                    {b.location ? ` · ${b.location}` : ""} · {CAL_KIND[b.kind]?.label ?? tr("Друго", "Other")}
                   </span>
                 </span>
               </label>
@@ -305,10 +306,10 @@ function ImportCard({ card, messageId, index }: { card: Extract<AssistantCard, {
             resolve("added", chosen.length);
           }}
         >
-          Добави {count} в календара
+          {tr("Добави", "Add")} {count} {tr("в календара", "to calendar")}
         </Button>
         <Button variant="ghost" size="sm" onClick={() => resolve("dismissed")}>
-          Не сега
+          {tr("Не сега", "Not now")}
         </Button>
       </div>
     </div>
@@ -326,7 +327,7 @@ function PhotoRequestCard({ card, messageId, index }: { card: Extract<AssistantC
         <Camera className="size-4.5" />
       </span>
       <p className="min-w-0 flex-1 text-[14px] text-ink-2">
-        Биби иска да види: <b className="font-semibold text-ink">{card.asked}</b>
+        {tr("Биби иска да види:", "Bibi would like to see:")} <b className="font-semibold text-ink">{card.asked}</b>
       </p>
       <div className="flex gap-2">
         <Button
@@ -338,7 +339,7 @@ function PhotoRequestCard({ card, messageId, index }: { card: Extract<AssistantC
             openCamera(req);
           }}
         >
-          {card.resolved ? "Снимай пак" : "Снимай"}
+          {card.resolved ? tr("Снимай пак", "Retake") : tr("Снимай", "Take photo")}
         </Button>
         <Button
           variant="ghost"
@@ -349,7 +350,7 @@ function PhotoRequestCard({ card, messageId, index }: { card: Extract<AssistantC
             pickPhoto(req);
           }}
         >
-          Галерия
+          {tr("Галерия", "Gallery")}
         </Button>
       </div>
     </div>

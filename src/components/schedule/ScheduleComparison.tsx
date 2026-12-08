@@ -1,6 +1,7 @@
 "use client";
 
 import { motion } from "motion/react";
+import { tr } from "@/lib/i18n";
 import type { ScheduleChange } from "@/lib/types";
 
 /** Before → after for every step a change touched, so the "why" is visible at a glance. */
@@ -27,7 +28,7 @@ export function ScheduleComparison({ change }: { change: ScheduleChange }) {
                 />
               </span>
               <span className={`tabular text-right text-[13px] font-semibold ${diff < 0 ? "text-amber-ink" : "text-clay-ink"}`}>
-                {d.to === 0 ? "skip" : `${diff > 0 ? "+" : "−"}${Math.abs(diff)}m`}
+                {d.to === 0 ? tr("пропусни", "skip") : `${diff > 0 ? "+" : "−"}${Math.abs(diff)} ${tr("мин", "min")}`}
               </span>
             </li>
           );

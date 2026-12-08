@@ -8,6 +8,7 @@ import { AuthShell, Field, safeNext } from "@/components/auth/AuthShell";
 import { Button } from "@/components/ui/Button";
 import { login, useAuth } from "@/lib/auth";
 import { getState } from "@/lib/store";
+import { tr } from "@/lib/i18n";
 
 export default function LoginPage() {
   return (
@@ -40,7 +41,7 @@ function LoginForm() {
       const toAdmin = user.role === "admin" && next?.startsWith("/admin");
       router.replace(toAdmin ? safeNext(next, "/admin") : getState().profile ? safeNext(next, "/today") : "/onboarding");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Не успях да те впиша.");
+      setError(err instanceof Error ? err.message : tr("Не успях да те впиша.", "I couldn't sign you in."));
       setBusy(false);
     }
   };
@@ -50,30 +51,30 @@ function LoginForm() {
       mood={error ? "concern" : busy ? "processing" : "idle"}
       title={
         <>
-          Добре дошла <span className="italic">отново.</span>
+          {tr("Добре дошла", "Welcome")} <span className="italic">{tr("отново.", "again.")}</span>
         </>
       }
-      subtitle="Влез и Биби продължава оттам, докъдето стигнахте: рутини, спомени и всичко останало."
+      subtitle={tr("Влез и Биби продължава оттам, докъдето стигнахте: рутини, спомени и всичко останало.", "Sign in and Bibi picks up where you left off: routines, memories and everything else.")}
       footer={
         <>
-          За първи път в BeeReady?{" "}
+          {tr("За първи път в BeeReady?", "New to BeeReady?")}{" "}
           <Link href={`/signup${next ? `?next=${encodeURIComponent(next)}` : ""}`} className="font-semibold text-ink underline decoration-honey decoration-2 underline-offset-4">
-            Създай акаунт
+            {tr("Създай акаунт", "Create an account")}
           </Link>
         </>
       }
     >
-      <h2 className="display text-[28px] leading-none">Вход</h2>
+      <h2 className="display text-[28px] leading-none">{tr("Вход", "Sign in")}</h2>
       <form onSubmit={submit} className="mt-6 space-y-4">
-        <Field id="email" label="Имейл" type="email" value={email} onChange={setEmail} autoComplete="email" />
-        <Field id="password" label="Парола" type="password" value={password} onChange={setPassword} autoComplete="current-password" />
+        <Field id="email" label={tr("Имейл", "Email")} type="email" value={email} onChange={setEmail} autoComplete="email" />
+        <Field id="password" label={tr("Парола", "Password")} type="password" value={password} onChange={setPassword} autoComplete="current-password" />
         {error && (
           <p role="alert" className="rounded-2xl bg-clay/20 px-4 py-2.5 text-[14px] text-clay-ink">
             {error}
           </p>
         )}
         <Button type="submit" variant="honey" size="lg" className="w-full" disabled={busy || !email || !password} trailing={<ArrowRight className="size-4.5" />}>
-          {busy ? "Влизане…" : "Влез"}
+          {busy ? tr("Влизане…", "Signing in…") : tr("Влез", "Sign in")}
         </Button>
       </form>
     </AuthShell>

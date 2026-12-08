@@ -2,9 +2,10 @@
 
 import type { MotionValue } from "motion/react";
 import { getState } from "./store";
+import { getLang, speechLang } from "./i18n";
 
-/** Pip listens and speaks in Bulgarian. */
-const SPEECH_LANG = "bg-BG";
+/** Pip listens and speaks in the app language (Bulgarian or English). */
+
 
 /* ---------------- Microphone amplitude ---------------- */
 
@@ -80,7 +81,7 @@ export function createRecognizer(handlers: {
   const w = window as unknown as { SpeechRecognition?: new () => RecognitionLike; webkitSpeechRecognition?: new () => RecognitionLike };
   const Ctor = w.SpeechRecognition ?? w.webkitSpeechRecognition!;
   const rec = new Ctor();
-  rec.lang = SPEECH_LANG;
+  rec.lang = speechLang();
   rec.interimResults = true;
   rec.continuous = false;
   let finalText = "";
@@ -116,7 +117,7 @@ export async function speak(text: string, amplitude: MotionValue<number> | null,
   if (!ttsUnavailable) {
     try {
       const voiceId = opts.voiceId ?? getState().settings.voiceId;
-      const res = await fetch("/api/tts", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: text.slice(0, 600), ...(voiceId ? { voiceId } : {}) }) });
+      const res = await fetch("/api/tts", { method: "POST", headers: { "Content-Type": "application/json", "X-Lang": getLang() }, body: JSON.stringify({ text: text.slice(0, 600), ...(voiceId ? { voiceId } : {}) }) });
       if (res.status === 204 || res.status === 501) ttsUnavailable = true;
       else if (res.ok) {
         const blob = await res.blob();
@@ -130,10 +131,10 @@ export async function speak(text: string, amplitude: MotionValue<number> | null,
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
   await new Promise<void>((resolve) => {
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = SPEECH_LANG;
+    u.lang = speechLang();
     u.rate = 1.03;
     u.pitch = 1.08;
-    const preferred = window.speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith("bg"));
+    const preferred = window.speechSynthesis.getVoices().find((v) => v.lang.toLowerCase().startsWith(getLang()));
     if (preferred) u.voice = preferred;
     u.onstart = () => opts.onStart?.();
     u.onend = () => resolve();

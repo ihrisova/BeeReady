@@ -6,6 +6,7 @@ import { api } from "@/lib/api";
 import { getState } from "@/lib/store";
 import type { ActivityKind, Occasion } from "@/lib/types";
 import { pinterestUrl } from "./pinterest";
+import { tr } from "@/lib/i18n";
 
 /**
  * Pinterest ideas that come to you. For a step (make-up for a date, 10 min)
@@ -133,10 +134,10 @@ export function StepIdeas({ input, compact = false, className = "" }: { input: I
   const showPins = pins.length > 0;
 
   return (
-    <section aria-label={`Идеи за ${input.label.toLowerCase()}`} className={className}>
+    <section aria-label={tr(`Идеи за ${input.label.toLowerCase()}`, `Ideas for ${input.label.toLowerCase()}`)} className={className}>
       <div className="flex items-center justify-between gap-3">
         <p className="eyebrow flex items-center gap-1.5">
-          <Sparkles className="size-3.5 text-honey-deep" /> Идеи за {input.label.toLowerCase()}
+          <Sparkles className="size-3.5 text-honey-deep" /> {tr(`Идеи за ${input.label.toLowerCase()}`, `Ideas for ${input.label.toLowerCase()}`)}
         </p>
         {q && (
           <a href={search?.data?.searchUrl ?? pinterestUrl(q)} target="_blank" rel="noopener noreferrer" className="flex items-center gap-1 text-[12.5px] font-semibold text-amber-ink">
@@ -204,7 +205,7 @@ function PinCard({ pin }: { pin: Pin }) {
       <span className="block overflow-hidden rounded-[18px] border border-line-strong" style={{ background: pin.dominantColor ?? "var(--paper-2)", aspectRatio: `1 / ${Math.min(2, Math.max(0.7, ratio))}` }}>
         {/* Pinterest-hosted image; next/image would need every pinimg host whitelisted. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={pin.imageUrl} alt={pin.title ?? pin.description ?? "Идея от Pinterest"} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]" />
+        <img src={pin.imageUrl} alt={pin.title ?? pin.description ?? tr("Идея от Pinterest", "Idea from Pinterest")} loading="lazy" className="h-full w-full object-cover transition duration-500 group-hover:scale-[1.04]" />
       </span>
       {pin.title && <span className="mt-1.5 line-clamp-2 block text-[12.5px] leading-snug text-ink-2">{pin.title}</span>}
     </a>
@@ -239,7 +240,7 @@ function QueryTiles({ queries, compact }: { queries: string[]; compact: boolean 
 function PinStripSkeleton({ compact }: { compact: boolean }) {
   const n = compact ? 4 : 8;
   return (
-    <ul className={compact ? "flex gap-2.5 overflow-hidden" : "grid grid-cols-2 gap-3 sm:grid-cols-4"} aria-label="Зареждам идеи">
+    <ul className={compact ? "flex gap-2.5 overflow-hidden" : "grid grid-cols-2 gap-3 sm:grid-cols-4"} aria-label={tr("Зареждам идеи", "Loading ideas")}>
       {Array.from({ length: n }, (_, i) => (
         <li key={i} className={`${compact ? "w-[132px] shrink-0" : ""} aspect-[3/4] animate-pulse rounded-[18px] bg-paper-3/60`} />
       ))}
@@ -266,10 +267,10 @@ export function PinterestSearch({ initial = "" }: { initial?: string }) {
   const data = res?.data;
   const message = useMemo(() => {
     if (!q || !res) return null;
-    if (res.failed) return "Търсенето не е достъпно в момента.";
-    if (data && !data.configured) return "Резултатите от Pinterest в приложението изискват Pinterest API ключ на сървъра. Можеш да отвориш търсенето директно в Pinterest.";
-    if (data?.error) return `Pinterest отговори: ${data.error}`;
-    if (data && !data.pins.length) return "Няма резултати. Опитай с други думи.";
+    if (res.failed) return tr("Търсенето не е достъпно в момента.", "Search isn't available right now.");
+    if (data && !data.configured) return tr("Резултатите от Pinterest в приложението изискват Pinterest API ключ на сървъра. Можеш да отвориш търсенето директно в Pinterest.", "Pinterest results in the app need a Pinterest API key on the server. You can open the search directly in Pinterest.");
+    if (data?.error) return tr(`Pinterest отговори: ${data.error}`, `Pinterest replied: ${data.error}`);
+    if (data && !data.pins.length) return tr("Няма резултати. Опитай с други думи.", "No results. Try other words.");
     return null;
   }, [q, res, data]);
 
@@ -285,11 +286,11 @@ export function PinterestSearch({ initial = "" }: { initial?: string }) {
       >
         <Search className="size-5 shrink-0 text-ink-3" />
         <label htmlFor="pin-q" className="sr-only">
-          Търси в Pinterest
+          {tr("Търси в Pinterest", "Search Pinterest")}
         </label>
-        <input id="pin-q" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder="Потърси визия в Pinterest…" className="h-12 min-w-0 flex-1 bg-transparent text-[16px] text-ink placeholder:text-ink-4 focus:outline-none" />
+        <input id="pin-q" value={draft} onChange={(e) => setDraft(e.target.value)} placeholder={tr("Потърси визия в Pinterest…", "Search Pinterest for a look…")} className="h-12 min-w-0 flex-1 bg-transparent text-[16px] text-ink placeholder:text-ink-4 focus:outline-none" />
         <button type="submit" disabled={!draft.trim()} className="btn-honey inline-flex h-12 items-center rounded-full px-5 text-[15px] font-semibold disabled:opacity-50">
-          Търси
+          {tr("Търси", "Search")}
         </button>
       </form>
       {q && (
@@ -302,7 +303,7 @@ export function PinterestSearch({ initial = "" }: { initial?: string }) {
             <p className="rounded-[18px] border border-dashed border-line-strong px-4 py-5 text-[14px] text-ink-2">
               {message}{" "}
               <a href={data?.searchUrl ?? pinterestUrl(q)} target="_blank" rel="noopener noreferrer" className="font-semibold text-amber-ink underline decoration-honey decoration-2 underline-offset-4">
-                Отвори „{q}“ в Pinterest
+                {tr(`Отвори „${q}“ в Pinterest`, `Open “${q}” in Pinterest`)}
               </a>
             </p>
           )}

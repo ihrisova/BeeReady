@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type DragEvent } from "react";
 import { AnimatePresence, motion, useDragControls, useReducedMotion } from "motion/react";
 import { ArrowLeft, ArrowUp, Camera, History, ImagePlus, Keyboard, MessageCircle, Mic, Shirt, SquarePen, Trash2, X } from "lucide-react";
 import { deleteChat, newChat, openChat } from "@/lib/actions";
-import { agoBg, g } from "@/lib/i18n";
+import { agoBg, g, tr } from "@/lib/i18n";
 import { imageFromTransfer } from "@/lib/image";
 import { useApp, useNow } from "@/lib/store";
 import type { ChatMessage } from "@/lib/types";
@@ -18,19 +18,17 @@ import { PhotoButton } from "./ImportPhoto";
 /** Stand in for the photo chips in the suggestion list. */
 const LOOK_CHIP = "photo:look";
 const SHOW_CHIP = "photo:any";
-const IDLE_SUGGESTIONS = ["Вечеря в 20:00 довечера", LOOK_CHIP, "Работа утре в 9, 25 мин път", SHOW_CHIP, "Колко време ми отнема косата?", "Винаги първо пия кафе", "Идеи за тоалет за среща"];
+const IDLE_SUGGESTIONS = () => ([tr("Вечеря в 20:00 довечера", "Dinner at 20:00 tonight"), LOOK_CHIP, tr("Работа утре в 9, 25 мин път", "Work tomorrow at 9, 25 min travel"), SHOW_CHIP, tr("Колко време ми отнема косата?", "How long does my hair take?"), tr("Винаги първо пия кафе", "I always have coffee first"), tr("Идеи за тоалет за среща", "Outfit ideas for a date")]);
 const isPhotoChip = (s: string) => s.startsWith("photo:");
 
 /** Pip's stage: the mascot leads, structured cards follow, input is voice-first. */
 export function AssistantSurface({ onClose }: { onClose?: () => void }) {
   const { chat, chatHistory, session, profile } = useApp();
-  const { mood, amplitude, listening, interim, send, sendImage, toggleListening, notice } = usePip();
-  /** A typed draft goes with the next photo as its note. */
+  const { mood, amplitude, listening, interim, send, attachImage, attachment, removeAttachment, toggleListening, notice } = usePip();
+  /** Photos wait in the composer; the draft stays so it can go with them. */
   const photoNote = () => {
-    const note = draft.trim();
-    if (note) setDraft("");
     setShowHistory(false);
-    return note ? { note } : {};
+    return {};
   };
   const [draft, setDraft] = useState("");
   const [typing, setTyping] = useState(false);
@@ -40,7 +38,7 @@ export function AssistantSurface({ onClose }: { onClose?: () => void }) {
   const inputRef = useRef<HTMLInputElement>(null);
   const reduce = useReducedMotion();
   const gender = profile?.gender;
-  const liveSuggestions = ["Още 5 минути", "Пропусни грима", "Ще успея ли?", g(gender, "Готова съм", "Готов съм"), "Как изглеждам?", "Закъснявам"];
+  const liveSuggestions = [tr("Още 5 минути", "5 more minutes"), tr("Пропусни грима", "Skip make-up"), tr("Ще успея ли?", "Will I make it?"), g(gender, tr("Готова съм", "I'm ready"), tr("Готов съм", "I'm ready")), tr("Как изглеждам?", "How do I look?"), tr("Закъснявам", "I'm running late")];
 
   useEffect(() => {
     scroller.current?.scrollTo({ top: scroller.current.scrollHeight, behavior: reduce ? "auto" : "smooth" });
@@ -50,20 +48,29 @@ export function AssistantSurface({ onClose }: { onClose?: () => void }) {
     if (typing) inputRef.current?.focus();
   }, [typing]);
 
+  // A new attachment opens the keyboard so a note can be added before sending.
+  useEffect(() => {
+    if (!attachment) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setTyping(true);
+    setShowHistory(false);
+    inputRef.current?.focus();
+  }, [attachment]);
+
   const live = Boolean(session && !session.completedAt);
-  const suggestions = live ? liveSuggestions : IDLE_SUGGESTIONS;
+  const suggestions = live ? liveSuggestions : IDLE_SUGGESTIONS();
   const lastPip = [...chat].reverse().find((m) => m.role === "pip");
   const statusLine = showHistory
-    ? "Предишни разговори"
+    ? tr("Предишни разговори", "Earlier chats")
     : listening
-      ? interim || "Слушам те…"
+      ? interim || tr("Слушам те…", "Listening…")
       : mood === "processing"
-        ? "Мисля…"
-        : lastPip?.text ?? (profile ? `Здравей, ${profile.name}! За какво се приготвяме?` : "За какво се приготвяме?");
+        ? tr("Мисля…", "Thinking…")
+        : lastPip?.text ?? (profile ? tr(`Здравей, ${profile.name}! За какво се приготвяме?`, `Hi, ${profile.name}! What are we getting ready for?`) : tr("За какво се приготвяме?", "What are we getting ready for?"));
 
   const submit = () => {
     const t = draft.trim();
-    if (!t) return;
+    if (!t && !attachment) return;
     setDraft("");
     void send(t, "text");
   };
@@ -78,7 +85,7 @@ export function AssistantSurface({ onClose }: { onClose?: () => void }) {
     e.preventDefault();
     setDragging(false);
     const file = imageFromTransfer(e.dataTransfer);
-    if (file) void sendImage(file, photoNote());
+    if (file) void attachImage(file, photoNote());
   };
 
   return (
@@ -93,7 +100,7 @@ export function AssistantSurface({ onClose }: { onClose?: () => void }) {
         const file = imageFromTransfer(e.clipboardData);
         if (file) {
           e.preventDefault();
-          void sendImage(file, photoNote());
+          void attachImage(file, photoNote());
         }
       }}
     >
@@ -106,8 +113,8 @@ export function AssistantSurface({ onClose }: { onClose?: () => void }) {
             className="pointer-events-none absolute inset-3 z-10 flex flex-col items-center justify-center gap-2 rounded-[28px] border-2 border-dashed border-honey bg-card/90 text-center"
           >
             <ImagePlus className="size-8 text-amber-ink" />
-            <p className="display text-[20px] text-ink">Пусни снимката тук</p>
-            <p className="text-[14px] text-ink-2">Тоалет, график, покана — Биби ще погледне и ще помогне.</p>
+            <p className="display text-[20px] text-ink">{tr("Пусни снимката тук", "Drop the photo here")}</p>
+            <p className="text-[14px] text-ink-2">{tr("Тоалет, график, покана — Биби ще погледне и ще помогне.", "Outfit, schedule, invitation — Bibi will take a look and help.")}</p>
           </motion.div>
         )}
       </AnimatePresence>
@@ -119,9 +126,9 @@ export function AssistantSurface({ onClose }: { onClose?: () => void }) {
         </div>
         <div className="min-w-0 flex-1 pt-2">
           <p className="eyebrow flex items-center gap-2">
-            Биби
+            {tr("Биби", "Bibi")}
             <span className="normal-case tracking-normal text-ink-4">
-              {listening ? "слуша" : mood === "processing" ? "мисли" : mood === "speaking" ? "говори" : live ? "до теб" : "тук е, за да помогне"}
+              {listening ? tr("слуша", "listening") : mood === "processing" ? tr("мисли", "thinking") : mood === "speaking" ? tr("говори", "speaking") : live ? tr("до теб", "with you") : tr("тук е, за да помогне", "here to help")}
             </span>
           </p>
           <AnimatePresence mode="wait">
@@ -140,7 +147,7 @@ export function AssistantSurface({ onClose }: { onClose?: () => void }) {
         </div>
         <div className="flex shrink-0 gap-1">
           <IconButton
-            label={showHistory ? "Обратно към разговора" : "История на разговорите"}
+            label={showHistory ? tr("Обратно към разговора", "Back to the chat") : tr("История на разговорите", "Chat history")}
             variant="ghost"
             className="size-9"
             aria-pressed={showHistory}
@@ -149,12 +156,12 @@ export function AssistantSurface({ onClose }: { onClose?: () => void }) {
             {showHistory ? <ArrowLeft className="size-4" /> : <History className="size-4" />}
           </IconButton>
           {chat.length > 0 && !showHistory && (
-            <IconButton label="Нов разговор" variant="ghost" className="size-9" onClick={newChat}>
+            <IconButton label={tr("Нов разговор", "New chat")} variant="ghost" className="size-9" onClick={newChat}>
               <SquarePen className="size-4" />
             </IconButton>
           )}
           {onClose && (
-            <IconButton label="Затвори" variant="ghost" className="size-9" onClick={onClose}>
+            <IconButton label={tr("Затвори", "Close")} variant="ghost" className="size-9" onClick={onClose}>
               <X className="size-4.5" />
             </IconButton>
           )}
@@ -178,18 +185,18 @@ export function AssistantSurface({ onClose }: { onClose?: () => void }) {
           />
         ) : chat.length === 0 ? (
           <div className="pt-4">
-            <p className="eyebrow mb-3">Опитай да кажеш</p>
+            <p className="eyebrow mb-3">{tr("Опитай да кажеш", "Try saying")}</p>
             <div className="flex flex-wrap gap-2">
               {suggestions.map((s) =>
                 isPhotoChip(s) ? (
                   <PhotoButton
                     key={s}
-                    request={s === LOOK_CHIP ? { purpose: "look", asked: "тоалета ти" } : undefined}
-                    label={s === LOOK_CHIP ? "Покажи на Биби тоалета си" : "Покажи на Биби снимка"}
+                    request={s === LOOK_CHIP ? { purpose: "look", asked: tr("тоалета ти", "your outfit") } : undefined}
+                    label={s === LOOK_CHIP ? tr("Покажи на Биби тоалета си", "Show Bibi your outfit") : tr("Покажи на Биби снимка", "Show Bibi a photo")}
                     className="inline-flex items-center gap-1.5 rounded-full bg-honey-soft px-3.5 py-2 text-[14px] font-semibold text-amber-ink transition hover:bg-honey hover:text-on-honey"
                   >
                     {s === LOOK_CHIP ? <Shirt className="size-4" /> : <Camera className="size-4" />}
-                    {s === LOOK_CHIP ? "Как ми стои тоалетът?" : "Покажи ми нещо"}
+                    {s === LOOK_CHIP ? tr("Как ми стои тоалетът?", "How does my outfit look?") : tr("Покажи ми нещо", "Show me something")}
                   </PhotoButton>
                 ) : (
                   <button key={s} onClick={() => void send(s, "text")} className="rounded-full px-3.5 py-2 text-[14px] text-ink-2 ring-1 ring-line-strong transition hover:bg-ink/[0.04] hover:text-ink">
@@ -198,7 +205,7 @@ export function AssistantSurface({ onClose }: { onClose?: () => void }) {
                 ),
               )}
             </div>
-            <p className="mt-4 text-[13px] text-ink-3">Покажи ми каквото искаш: тоалет, график, покана, хладилника. Снимай, пусни снимка тук или я постави с Ctrl+V.</p>
+            <p className="mt-4 text-[13px] text-ink-3">{tr("Покажи ми каквото искаш: тоалет, график, покана, хладилника. Снимай, пусни снимка тук или я постави с Ctrl+V, после добави въпрос и изпрати.", "Show me anything: an outfit, a schedule, an invitation, your fridge. Take a photo, drop one here or paste it with Ctrl+V, then add a question and send.")}</p>
           </div>
         ) : (
           <ol className="space-y-5">
@@ -230,6 +237,34 @@ export function AssistantSurface({ onClose }: { onClose?: () => void }) {
 
       {/* Composer: voice first, typing one tap away */}
       <div className="px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        <AnimatePresence>
+          {attachment && (
+            <motion.div
+              initial={reduce ? { opacity: 0 } : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              className="mb-2 flex items-center gap-3 rounded-[20px] bg-ink/[0.04] p-2 pr-3 ring-1 ring-inset ring-line"
+            >
+              <span className="relative shrink-0">
+                {/* eslint-disable-next-line @next/next/no-img-element -- a local data-URL thumbnail */}
+                <img src={attachment.thumb} alt={tr("Прикачена снимка", "Attached photo")} className="size-14 rounded-2xl object-cover ring-1 ring-line" />
+                <button
+                  type="button"
+                  onClick={removeAttachment}
+                  aria-label={tr("Махни снимката", "Remove photo")}
+                  title={tr("Махни снимката", "Remove photo")}
+                  className="absolute -right-1.5 -top-1.5 flex size-6 items-center justify-center rounded-full bg-ink text-paper shadow-1"
+                >
+                  <X className="size-3.5" />
+                </button>
+              </span>
+              <p className="min-w-0 flex-1 text-[13px] leading-snug text-ink-2">
+                {attachment.req.asked ? tr(`Снимка: ${attachment.req.asked}. `, `Photo: ${attachment.req.asked}. `) : ""}
+                {tr("Добави въпрос или бележка и изпрати, или просто натисни „Изпрати“.", "Add a question or note and send, or just press Send.")}
+              </p>
+            </motion.div>
+          )}
+        </AnimatePresence>
         <div className="surface-1 flex items-center gap-2 rounded-full p-1.5">
           <motion.button
             type="button"
@@ -238,18 +273,18 @@ export function AssistantSurface({ onClose }: { onClose?: () => void }) {
               toggleListening();
             }}
             whileTap={{ scale: 0.92 }}
-            aria-label={listening ? "Спри и изпрати" : "Говори с Биби"}
+            aria-label={listening ? tr("Спри и изпрати", "Stop and send") : tr("Говори с Биби", "Talk to Bibi")}
             aria-pressed={listening}
             className={`relative flex h-12 shrink-0 items-center justify-center gap-2 rounded-full px-4 ${listening ? "bg-ink text-paper" : "btn-honey"}`}
           >
             {listening ? <VoiceWave amplitude={amplitude} active /> : <Mic className="size-5" />}
-            <span className="text-[14px] font-semibold">{listening ? "Готово" : typing ? "" : "Говори"}</span>
+            <span className="text-[14px] font-semibold">{listening ? tr("Готово", "Done") : typing ? "" : tr("Говори", "Talk")}</span>
           </motion.button>
-          <PhotoButton label="Снимай за Биби" request={photoNote} className="flex size-11 shrink-0 items-center justify-center rounded-full text-ink-2 transition hover:bg-ink/[0.05] hover:text-ink">
+          <PhotoButton label={tr("Снимай за Биби", "Take a photo for Bibi")} request={photoNote} className="flex size-11 shrink-0 items-center justify-center rounded-full text-ink-2 transition hover:bg-ink/[0.05] hover:text-ink">
             <Camera className="size-5" />
           </PhotoButton>
           {!typing && (
-            <PhotoButton mode="pick" label="Избери снимка за Биби" request={photoNote} className="-ml-2 flex size-11 shrink-0 items-center justify-center rounded-full text-ink-2 transition hover:bg-ink/[0.05] hover:text-ink">
+            <PhotoButton mode="pick" label={tr("Избери снимка за Биби", "Choose a photo for Bibi")} request={photoNote} className="-ml-2 flex size-11 shrink-0 items-center justify-center rounded-full text-ink-2 transition hover:bg-ink/[0.05] hover:text-ink">
               <ImagePlus className="size-5" />
             </PhotoButton>
           )}
@@ -263,25 +298,25 @@ export function AssistantSurface({ onClose }: { onClose?: () => void }) {
               }}
             >
               <label htmlFor="pip-input" className="sr-only">
-                Съобщение до Биби
+                {tr("Съобщение до Биби", "Message to Bibi")}
               </label>
               <input
                 id="pip-input"
                 ref={inputRef}
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
-                placeholder={live ? "напр. още 5 минути за косата" : "напр. вечеря в 20:00, 20 мин път"}
+                placeholder={attachment ? tr("Попитай нещо за снимката…", "Ask something about the photo…") : live ? tr("напр. още 5 минути за косата", "e.g. 5 more minutes for hair") : tr("напр. вечеря в 20:00, 20 мин път", "e.g. dinner at 20:00, 20 min travel")}
                 className="h-11 min-w-0 flex-1 bg-transparent px-2 text-[15px] text-ink placeholder:text-ink-4 focus:outline-none"
                 autoComplete="off"
               />
-              <IconButton label="Изпрати" variant="ink" className="size-10" type="submit" disabled={!draft.trim()}>
+              <IconButton label={tr("Изпрати", "Send")} variant="ink" className="size-10" type="submit" disabled={!draft.trim() && !attachment}>
                 <ArrowUp className="size-4.5" />
               </IconButton>
             </form>
           ) : (
             <button type="button" onClick={() => setTyping(true)} className="flex h-11 flex-1 items-center gap-2 rounded-full px-3 text-left text-[15px] text-ink-3 transition hover:text-ink">
               <Keyboard className="size-4.5" />
-              Пиши
+              {tr("Пиши", "Type")}
             </button>
           )}
         </div>
@@ -301,10 +336,10 @@ function ChatHistoryList({ onOpen, onNew, hasCurrent, count }: { onOpen: (id: st
         className="flex w-full items-center gap-3 rounded-2xl px-3.5 py-3 text-left text-[15px] font-semibold text-ink ring-1 ring-inset ring-line-strong transition hover:bg-ink/[0.04]"
       >
         <SquarePen className="size-4.5 text-amber-ink" />
-        {hasCurrent ? "Започни нов разговор" : "Нов разговор"}
+        {hasCurrent ? tr("Започни нов разговор", "Start a new chat") : tr("Нов разговор", "New chat")}
       </button>
       {count === 0 ? (
-        <p className="mt-6 text-center text-[14px] text-ink-3">Още няма запазени разговори. Когато започнеш нов, предишният ще се появи тук.</p>
+        <p className="mt-6 text-center text-[14px] text-ink-3">{tr("Още няма запазени разговори. Когато започнеш нов, предишният ще се появи тук.", "No saved chats yet. When you start a new one, the previous one appears here.")}</p>
       ) : (
         <ul className="mt-3 space-y-1.5">
           {chatHistory.map((t) => (
@@ -314,11 +349,11 @@ function ChatHistoryList({ onOpen, onNew, hasCurrent, count }: { onOpen: (id: st
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-[15px] font-medium text-ink">{t.title}</span>
                   <span className="block text-[12.5px] text-ink-3">
-                    {now ? agoBg(t.updatedAt, now) : ""} · {t.messages.length} съобщения
+                    {now ? agoBg(t.updatedAt, now) : ""} · {t.messages.length} {tr("съобщения", "messages")}
                   </span>
                 </span>
               </button>
-              <IconButton label={`Изтрий „${t.title}“`} variant="ghost" className="mr-1 size-9 opacity-70 hover:opacity-100" onClick={() => deleteChat(t.id)}>
+              <IconButton label={tr(`Изтрий „${t.title}“`, `Delete “${t.title}”`)} variant="ghost" className="mr-1 size-9 opacity-70 hover:opacity-100" onClick={() => deleteChat(t.id)}>
                 <Trash2 className="size-4" />
               </IconButton>
             </li>
@@ -335,7 +370,7 @@ function Message({ m }: { m: ChatMessage }) {
       <motion.li initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="flex flex-col items-end gap-2">
         {m.images?.map((src, i) => (
           // eslint-disable-next-line @next/next/no-img-element -- a local data-URL thumbnail
-          <img key={i} src={src} alt="Снимка, която изпрати на Биби" className="max-h-44 max-w-[70%] rounded-2xl object-cover shadow-1 ring-1 ring-line" />
+          <img key={i} src={src} alt={tr("Снимка, която изпрати на Биби", "Photo you sent to Bibi")} className="max-h-44 max-w-[70%] rounded-2xl object-cover shadow-1 ring-1 ring-line" />
         ))}
         <p className="max-w-[85%] text-right text-[15px] leading-snug text-ink-2">
           <span className="mr-1.5 inline-block translate-y-[1px] text-ink-4">{m.via === "voice" ? <Mic className="inline size-3.5" /> : "—"}</span>
@@ -384,7 +419,7 @@ export function AssistantSheet() {
           <motion.section
             key="sheet"
             role="dialog"
-            aria-label="Говори с Биби"
+            aria-label={tr("Говори с Биби", "Talk to Bibi")}
             className="surface-3 fixed inset-x-0 bottom-0 z-50 flex h-[86dvh] flex-col rounded-t-[34px] lg:hidden"
             initial={{ y: "100%" }}
             animate={{ y: 0 }}

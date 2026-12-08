@@ -2,19 +2,20 @@
 
 import { motion } from "motion/react";
 import type { RiskLevel } from "@/lib/types";
+import { tr } from "@/lib/i18n";
 
-const COPY: Record<RiskLevel, { label: string; color: string; ink: string }> = {
-  calm: { label: "В график", color: "var(--sage)", ink: "var(--sage-ink)" },
-  tight: { label: "На косъм", color: "var(--honey)", ink: "var(--amber-ink)" },
-  late: { label: "Закъсняваш", color: "var(--clay)", ink: "var(--clay-ink)" },
-};
+const COPY = (): Record<RiskLevel, { label: string; color: string; ink: string }> => ({
+  calm: { label: tr("В график", "On schedule"), color: "var(--sage)", ink: "var(--sage-ink)" },
+  tight: { label: tr("На косъм", "Tight"), color: "var(--honey)", ink: "var(--amber-ink)" },
+  late: { label: tr("Закъсняваш", "Running late"), color: "var(--clay)", ink: "var(--clay-ink)" },
+});
 
 /**
  * Lateness risk as a calm "slack gauge": the fill is how much breathing room
  * is left before you need to leave. No flashing, no red alarms.
  */
 export function RiskIndicator({ level, slackMinutes, size = "md", note }: { level: RiskLevel; slackMinutes: number; size?: "sm" | "md" | "lg"; note?: string }) {
-  const c = COPY[level];
+  const c = COPY()[level];
   const fill = Math.max(0.06, Math.min(1, (slackMinutes + 5) / 25));
   const big = size === "lg";
   return (
@@ -37,4 +38,4 @@ export function RiskIndicator({ level, slackMinutes, size = "md", note }: { leve
   );
 }
 
-export const RISK_COPY = COPY;
+export const riskCopy = () => COPY();

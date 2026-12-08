@@ -155,7 +155,13 @@ export interface Settings {
   /** ElevenLabs voice the person picked for Pip; unset uses the app default. */
   voiceId?: string;
   voiceName?: string;
+  /** App language; unset means Bulgarian. */
+  language?: Language;
+  /** Send anonymous usage counts to the admin dashboard. Unset means yes. */
+  shareUsage?: boolean;
 }
+
+export type Language = "bg" | "en";
 
 /* ---------------- Calendar (productivity schedule) ---------------- */
 

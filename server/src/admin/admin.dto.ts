@@ -84,16 +84,12 @@ export class UpdateBugDto {
   adminNote?: string | null;
 }
 
-export class ActivityQuery {
+export class UsageQuery {
+  /** How many days back, ending today. */
   @IsOptional()
   @Type(() => Number)
   @IsInt()
-  @Min(1)
-  @Max(500)
-  limit = 50;
-
-  @IsOptional()
-  @IsString()
-  @MaxLength(64)
-  type?: string;
+  @Min(7)
+  @Max(90)
+  days = 30;
 }
